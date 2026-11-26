@@ -111,22 +111,45 @@ function AppShell() {
   const onBoardPointerUp = useCallback(() => clearLongPress(), [clearLongPress]);
   const onBoardPointerLeave = useCallback(() => clearLongPress(), [clearLongPress]);
 
-  // Measure how many tabs fit inside the allTabs container
-  const allTabsRef = useRef<HTMLDivElement | null>(null);
+  // Decide how many tabs fit in the top bar. Space is given up in this order
+  // as tabs are added: first the spacer (search slides right), then the search
+  // box shrinks down to SEARCH_MIN, and only then do tabs start being hidden.
+  const topBarRef = useRef<HTMLDivElement | null>(null);
+  const tabMeasureRef = useRef<HTMLDivElement | null>(null);
   const [visibleTabCount, setVisibleTabCount] = useState(state.tabs.length);
-  const TAB_WIDTH = 100; // approximate width per tab (padding + text)
+  const SEARCH_MIN = 160;
   const TAB_GAP = 4;
 
   useLayoutEffect(() => {
     const measure = () => {
-      if (!allTabsRef.current) return;
-      const available = allTabsRef.current.clientWidth;
-      const count = Math.floor((available + TAB_GAP) / (TAB_WIDTH + TAB_GAP));
-      setVisibleTabCount(Math.max(0, Math.min(count, state.tabs.length)));
+      const bar = topBarRef.current;
+      const measurer = tabMeasureRef.current;
+      if (!bar || !measurer) return;
+      const cs = getComputedStyle(bar);
+      const gap = parseFloat(cs.columnGap || cs.gap) || 0;
+      let available = bar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - SEARCH_MIN;
+      let shown = 0;
+      for (const child of Array.from(bar.children) as HTMLElement[]) {
+        if (child === measurer || child.getClientRects().length === 0) continue;
+        shown++;
+        if (child.classList.contains('all-tabs') || child.classList.contains('search') || child.classList.contains('top-bar-spacer')) continue;
+        available -= child.offsetWidth;
+      }
+      available -= gap * Math.max(0, shown - 1);
+      const widths = Array.from(measurer.children).map(c => (c as HTMLElement).offsetWidth);
+      let used = 0;
+      let count = 0;
+      for (const w of widths) {
+        const next = used + (count > 0 ? TAB_GAP : 0) + w;
+        if (next > available) break;
+        used = next;
+        count++;
+      }
+      setVisibleTabCount(count);
     };
     measure();
     const ro = new ResizeObserver(measure);
-    if (allTabsRef.current) ro.observe(allTabsRef.current);
+    if (topBarRef.current) ro.observe(topBarRef.current);
     return () => ro.disconnect();
   }, [state.tabs]);
 
@@ -134,9 +157,14 @@ function AppShell() {
 
   return (
     <div className={'page' + (ui.resizeMode ? ' resize-active' : '')}>
-      <div className="top-bar">
+      <div className="top-bar" ref={topBarRef}>
         <BurgerMenu />
-        <div className="all-tabs" ref={allTabsRef}>
+        <div className="tab-measure" ref={tabMeasureRef} aria-hidden="true">
+          {state.tabs.map(tab => (
+            <button key={tab.id} className="tab-btn" tabIndex={-1}>{tab.title}</button>
+          ))}
+        </div>
+        <div className="all-tabs">
           {visibleTabs.map(tab => {
             const isActive = tab.id === state.activeTab;
             const bg = resolveBg(tab as any, state.darkMode);

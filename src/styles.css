@@ -59,6 +59,7 @@ body {
 .burger-btn {
   width: 40px;
   height: 40px;
+  flex-shrink: 0;
   border-radius: 8px;
   border: 1px solid var(--card-border);
   background: var(--card);
@@ -216,9 +217,9 @@ body {
   left: 18px;
 }
 
-/* Tabs container — flexes to fill available space alongside search */
+/* Tabs container: sized to the tabs that fit (App.tsx measures them) */
 .all-tabs {
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-width: 0;
   display: flex;
   gap: 4px;
@@ -248,9 +249,23 @@ body {
   opacity: 0.85;
 }
 
+/* Off-screen copy of every tab, used only to measure real tab widths */
+.tab-measure {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  display: flex;
+  gap: 4px;
+  top: 0;
+  left: 0;
+  width: 0;
+  overflow: hidden;
+}
+
+/* Search keeps its preferred width until the spacer is used up, then shrinks */
 .search {
-  flex: 1 1 0;
-  min-width: 120px;
+  flex: 0 1 420px;
+  min-width: 160px;
   height: 40px;
   padding: 0 16px;
   border-radius: 20px;
