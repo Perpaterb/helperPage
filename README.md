@@ -13,7 +13,7 @@ Live at: **https://perpaterb.github.io/helperPage/**
   - **Notes** — a full Markdown editor with a formatting toolbar (headings, bold, italic, code blocks, tables, callouts, highlights) and a live GFM preview. Export any note as `.md`.
   - **Folder** — a see-through container whose header is draggable; items that sit within the folder body move along with it.
   - **Sketch** — a freehand SVG drawing pad with adjustable pen colour and size.
-  - **Video** — paste a YouTube link (watch, youtu.be, Shorts or embed, start times kept) and it plays right in the tile.
+  - **Video**: paste a YouTube link (watch, youtu.be, Shorts or embed, start times kept) and it plays right in the tile.
 - **Tabs** — each tab has a completely separate board. Add, rename, colour, reorder (drag in the burger menu) and delete tabs. Move an item between tabs from its edit popup.
 - **Edit mode** — long-press the margin (or any empty slot) to toggle. Drag items, corner-handle resize, and per-item edit/delete popups.
 - **Per-theme colours** — every item and tab stores separate light and dark background colours. Colour picker (hue/saturation plane, hex input, swatch presets) is built into every edit popup.
