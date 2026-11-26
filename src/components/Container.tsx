@@ -414,7 +414,10 @@ export function Container({ slotCount, searchQuery, slotPx }: Props) {
       {addingAt && (
         <AddItemModal
           onPick={type => {
-            const avail = availableSize(addingAt.x, addingAt.y, slotCount, occupied);
+            // Videos default to roughly 16:9 plus the title strip.
+            const avail = type === 'video'
+              ? availableSize(addingAt.x, addingAt.y, slotCount, occupied, 4, 5)
+              : availableSize(addingAt.x, addingAt.y, slotCount, occupied);
             const size = type === 'button'
               ? { w: Math.min(2, avail.w), h: Math.min(2, avail.h) }
               : avail;

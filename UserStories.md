@@ -4,13 +4,30 @@ Single source of truth for what HelperPage does and how far along each piece is.
 Tick a box only when the criterion has been checked against the real app.
 Criteria marked **(manual)** can't be automated and are checked by hand.
 
-Delivery order (one branch per group):
-
-1. `feat/youtube-video`: US-005, plus the test harness
-2. `feat/supabase-sync`: US-001, US-002, US-006
-3. `feat/photos`: US-003, US-004 (needs branch 2 merged first)
+E2E tests are named after their story (`test('US-005: ...')`).
+`node scripts/story-coverage.mjs` lists which active stories have one.
 
 ---
+
+## US-005 YouTube video item (done)
+
+As a user, I want a YouTube video on my board that I can play in place.
+
+- [x] "Video" appears in the Add Item popup and asks for a YouTube link
+- [x] Accepted links: `youtube.com/watch?v=`, `youtu.be/`, `youtube.com/shorts/`, `youtube.com/embed/`, keeping any start time (`t=` / `start=`)
+- [x] An invalid link shows an error and isn't saved
+- [x] Outside edit mode the video plays inside the tile
+- [x] In edit mode a cover sits over the video so dragging and resizing work
+- [x] An "Open on YouTube" link is always shown on the tile, so a video whose owner blocks embedding can still be watched
+
+---
+
+# Backlog
+
+Agreed on 26 Nov 2026 and parked: sign-in, sync and photos are a to-do for later.
+Planned order when picked up: `feat/supabase-sync` (US-001, US-002, US-006), then
+`feat/photos` (US-003, US-004). Decisions already made: whole board syncs, a new
+Supabase project, Google sign-in.
 
 ## US-001 Sign in with Google
 
@@ -61,17 +78,6 @@ As a user, I want to open a photo large, zoom into it and download it.
 - [ ] A Download button saves the original file with its original name
 - [ ] Esc, an X button or clicking the backdrop closes the viewer
 - [ ] In edit mode, clicking a photo does not open the viewer (so it can be dragged and resized)
-
-## US-005 YouTube video item
-
-As a user, I want a YouTube video on my board that I can play in place.
-
-- [ ] "Video" appears in the Add Item popup and asks for a YouTube link
-- [ ] Accepted links: `youtube.com/watch?v=`, `youtu.be/`, `youtube.com/shorts/`, `youtube.com/embed/`, keeping any start time (`t=` / `start=`)
-- [ ] An invalid link shows an error and isn't saved
-- [ ] Outside edit mode the video plays inside the tile
-- [ ] In edit mode a cover sits over the video so dragging and resizing work
-- [ ] Videos whose owner has blocked embedding show YouTube's own message plus a "Open on YouTube" link
 
 ## US-006 Export and Import still work
 

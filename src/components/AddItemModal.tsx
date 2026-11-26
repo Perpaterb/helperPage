@@ -36,6 +36,11 @@ export function AddItemModal({
           Sketch
           <small>Freehand drawing</small>
         </button>
+        <button className="add-item-btn" onClick={() => onPick('video')}>
+          <div className="add-item-icon">▶</div>
+          Video
+          <small>YouTube link</small>
+        </button>
       </div>
     </Modal>
   );

@@ -158,16 +158,18 @@ export function availableSize(
   x: number,
   y: number,
   slotCount: number,
-  occupied: boolean[][]
+  occupied: boolean[][],
+  limitW = 3,
+  limitH = 3
 ): { w: number; h: number } {
   let maxW = 0;
-  for (let c = x; c < Math.min(x + 3, slotCount); c++) {
+  for (let c = x; c < Math.min(x + limitW, slotCount); c++) {
     if (occupied[y]?.[c]) break;
     maxW++;
   }
   if (maxW === 0) return { w: 1, h: 1 };
   let maxH = 0;
-  for (let r = y; r < y + 3; r++) {
+  for (let r = y; r < y + limitH; r++) {
     let rowClear = true;
     for (let c = x; c < x + maxW; c++) {
       if (occupied[r]?.[c]) {

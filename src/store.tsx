@@ -311,6 +311,9 @@ function defaultData(t: ItemType): any {
   if (t === 'folder') {
     return { title: 'Folder', bgLight: '#c8e0ff', bgDark: '#2a3a55' };
   }
+  if (t === 'video') {
+    return { title: 'Video', url: '', videoId: '', start: 0, bgLight: '#ffffff', bgDark: '#1f2430' };
+  }
   if (t === 'sketch') {
     return { title: 'Sketch', strokes: [], bgLight: '#ffffff', bgDark: '#1f2430', penColor: '#000000', penSize: 3 };
   }

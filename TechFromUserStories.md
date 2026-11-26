@@ -7,11 +7,28 @@ Entries start as **Planned** and become **Built** as work lands.
 
 ## Test harness (supports every story)
 
-**Planned.**
-- Playwright E2E tests run in the `mcr.microsoft.com/playwright` Docker image against a Vite preview build. Test names start with their story ID (e.g. `US-005: plays a video outside edit mode`).
-- `scripts/story-coverage.mjs` reports which stories have at least one E2E test.
-- `scripts/smoke.sh --target <url>` runs a short smoke suite against any environment (local preview or GitHub Pages).
-- Sync and security tests run against a local Supabase stack (Supabase CLI in Docker) using email/password test users, because Google's sign-in page can't be automated. Only the Google button itself is a manual check.
+**Built.**
+- Playwright 1.63 (`@playwright/test`, dev dependency) runs inside the `mcr.microsoft.com/playwright:v1.63.0-noble` Docker image. Nothing Node-related runs on the host.
+- `scripts/test.sh` copies the repo (read-only mount) into the container, runs `npm ci`, builds, serves with `vite preview` and runs the suite. Extra args go to `playwright test`.
+- `scripts/test.sh --verify-fails` breaks the YouTube embed URL in the throwaway copy and passes only if the suite goes red. Last run: 3 tests failed as expected.
+- `scripts/smoke.sh --target <url>` runs the `@smoke` tests against any deployed copy.
+- `scripts/story-coverage.mjs` reports which active stories have an E2E test named after them.
+- Tests tagged `@network` talk to YouTube for real and need internet access.
+- Files: `playwright.config.ts`, `tests/e2e/helpers.ts`, `tests/e2e/video.spec.ts`, `tests/e2e/topbar.spec.ts`, `tests/unit/youtube.spec.ts`, `scripts/test.sh`, `scripts/smoke.sh`, `scripts/story-coverage.mjs`, `package.json`, `package-lock.json`.
+- Supabase-backed testing (local Supabase stack, email/password test users) is still planned for the backlog stories.
+
+## US-005 YouTube video item
+
+**Built.**
+- New item type `video` with data `{ title, url, videoId, start }`. `parseYouTubeUrl()` accepts watch, youtu.be, Shorts, embed and live links (with or without `https://`, plus the m. and music. hosts) and reads `t=`/`start=` in seconds or `1h2m3s` form. Lookalike hosts are rejected.
+- The tile plays through a `youtube-nocookie.com` embed iframe, with a title strip and an always-visible "Open on YouTube" link.
+- Edit mode already sets `pointer-events: none` on item content, which also covers the iframe, so drag and resize work without an extra overlay.
+- The edit popup keeps the link as a draft: only a valid link is written to the item, an invalid one shows an error.
+- New videos default to 4 slots wide by 5 rows (about 16:9 plus the title strip); `availableSize()` gained optional width/height limits for this.
+- Tests: `tests/unit/youtube.spec.ts` (link parsing), `tests/e2e/video.spec.ts` (add, invalid link, fix link, drag in edit mode, real playback).
+- Files: `src/youtube.ts` (new), `src/items/VideoItem.tsx` (new), `src/types.ts`, `src/store.tsx`, `src/layout.ts`, `src/components/ItemView.tsx`, `src/components/AddItemModal.tsx`, `src/components/EditItemModal.tsx`, `src/components/Container.tsx`, `src/styles.css`.
+
+# Backlog (not started)
 
 ## US-001 Sign in with Google
 
@@ -42,13 +59,6 @@ Entries start as **Planned** and become **Built** as work lands.
 **Planned.**
 - Full-screen overlay with pointer-event zoom and pan (wheel, pinch, buttons), no extra library. Download fetches the original and saves it under `fileName`.
 - Files: `src/components/PhotoViewer.tsx` (new), `src/styles.css`.
-
-## US-005 YouTube video item
-
-**Planned.**
-- New item type `video` with data `{ url, videoId, start, title }`. A pure `parseYouTubeUrl()` handles the supported link forms.
-- Plays via a `youtube-nocookie.com` embed iframe; in edit mode a transparent cover blocks the iframe so drag and resize work.
-- Files: `src/items/VideoItem.tsx` (new), `src/youtube.ts` (new), `src/components/AddItemModal.tsx`, `src/components/EditItemModal.tsx`, `src/components/ItemView.tsx`, `src/types.ts`, `src/store.tsx`.
 
 ## US-006 Export and Import still work
 

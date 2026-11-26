@@ -1,4 +1,4 @@
-export type ItemType = 'button' | 'todo' | 'notes' | 'folder' | 'sketch';
+export type ItemType = 'button' | 'todo' | 'notes' | 'folder' | 'sketch' | 'video';
 
 export interface ButtonData {
   text: string;
@@ -47,7 +47,16 @@ export interface SketchData {
   penSize?: number;
 }
 
-export type ItemData = ButtonData | TodoData | NotesData | FolderData | SketchData;
+export interface VideoData {
+  title: string;
+  url: string; // the link as pasted
+  videoId: string; // empty until a valid link is set
+  start: number; // seconds
+  bgLight?: string;
+  bgDark?: string;
+}
+
+export type ItemData = ButtonData | TodoData | NotesData | FolderData | SketchData | VideoData;
 
 export interface SizePos {
   x: number;

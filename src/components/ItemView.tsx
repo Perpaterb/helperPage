@@ -3,7 +3,8 @@ import { TodoItem } from '../items/TodoItem';
 import { NotesItem } from '../items/NotesItem';
 import { FolderItem } from '../items/FolderItem';
 import { SketchItem } from '../items/SketchItem';
-import { Item, ButtonData, TodoData, NotesData, FolderData, SketchData } from '../types';
+import { VideoItem } from '../items/VideoItem';
+import { Item, ButtonData, TodoData, NotesData, FolderData, SketchData, VideoData } from '../types';
 import { useStore } from '../store';
 import { Corner } from '../uiContext';
 
@@ -87,6 +88,8 @@ export function ItemView({
         editable={editMode || resizeMode}
       />
     );
+  } else if (item.type === 'video') {
+    inner = <VideoItem data={item.data as VideoData} fg={fg} />;
   }
 
   const cls =

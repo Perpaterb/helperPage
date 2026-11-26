@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useStore } from '../store';
 import { Modal } from './Modal';
-import { ButtonData, NotesData, TodoData, FolderData, SketchData } from '../types';
+import { ButtonData, NotesData, TodoData, FolderData, SketchData, VideoData } from '../types';
+import { parseYouTubeUrl } from '../youtube';
 import { resolveBg } from '../colors';
 import { ColorPicker } from './ColorPicker';
 
@@ -174,6 +176,26 @@ export function EditItemModal({
           <ColorField />
         </>
       )}
+      {item.type === 'video' && (
+        <>
+          <label>
+            Title
+            <input
+              type="text"
+              value={(item.data as VideoData).title}
+              onChange={e => update({ title: e.target.value })}
+              onFocus={selectAll}
+              onKeyDown={closeOnEnter}
+            />
+          </label>
+          <VideoLinkField
+            data={item.data as VideoData}
+            onValid={(url, ref) => update({ url, videoId: ref.videoId, start: ref.start })}
+            onEnter={onClose}
+          />
+          <ColorField />
+        </>
+      )}
       {otherTabs.length > 0 && (
         <div className="field-block">
           <div className="field-label">Move to tab</div>
@@ -197,5 +219,48 @@ export function EditItemModal({
         <button onClick={onClose}>Close</button>
       </div>
     </Modal>
+  );
+}
+
+// Keeps its own draft so an invalid link can be shown with an error
+// without ever being written into the item.
+function VideoLinkField({
+  data,
+  onValid,
+  onEnter
+}: {
+  data: VideoData;
+  onValid: (url: string, ref: { videoId: string; start: number }) => void;
+  onEnter: () => void;
+}) {
+  const [draft, setDraft] = useState(data.url || '');
+  const invalid = draft.trim() !== '' && !parseYouTubeUrl(draft);
+  return (
+    <label>
+      YouTube link
+      <input
+        type="text"
+        value={draft}
+        placeholder="https://www.youtube.com/watch?v=..."
+        autoFocus={!data.videoId}
+        aria-invalid={invalid}
+        onChange={e => {
+          setDraft(e.target.value);
+          const ref = parseYouTubeUrl(e.target.value);
+          if (ref) onValid(e.target.value.trim(), ref);
+        }}
+        onKeyDown={e => {
+          if (e.key === 'Enter' && !invalid) {
+            e.preventDefault();
+            onEnter();
+          }
+        }}
+      />
+      {invalid && (
+        <small className="field-error" role="alert">
+          That isn't a YouTube video link, so it hasn't been saved.
+        </small>
+      )}
+    </label>
   );
 }
