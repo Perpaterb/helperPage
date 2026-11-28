@@ -155,3 +155,18 @@ test('US-011: Ctrl+Z while typing in notes undoes the typing, in both views', as
   await expect.poll(() => notesMarkdown(page)).not.toContain('raw words');
   expect((await notesMarkdown(page)).trim()).toBe(original.trim());
 });
+
+test('US-011: a change made straight after an undo is its own undo step', async ({ page }) => {
+  await openFreshBoard(page);
+  await addItem(page, /To-do/);
+  await addTasks(page, ['one', 'two']);
+  await undoBtn(page).click(); // removes "two"
+  // Immediately tick "one" and add "three", faster than a person would.
+  await page.locator('.todo-row input[type=checkbox]').first().check();
+  await addTasks(page, ['three']);
+  await undoBtn(page).click();
+  await expect.poll(() => order(page)).toEqual(['one']);
+  await expect(page.locator('.todo-row').first()).toHaveClass(/done/);
+  await undoBtn(page).click();
+  await expect(page.locator('.todo-row').first()).not.toHaveClass(/done/);
+});

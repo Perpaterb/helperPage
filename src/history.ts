@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 const MAX_STEPS = 100;
 const GROUP_MS = 800; // grouped changes closer together than this are one step
-const SETTLE_MS = 400; // editor echoes right after an undo aren't new steps
+const SETTLE_MS = 400; // grouped editor echoes right after an undo aren't new steps
 
 interface Entry {
   past: unknown[];
@@ -51,7 +51,9 @@ export function useItemHistory<T>(itemId: string, data: T, onChange: (d: T) => v
     (next: T, opts: { group?: boolean } = {}) => {
       const e = entryFor(itemId);
       const now = Date.now();
-      const settling = now - e.lastUndo < SETTLE_MS;
+      // Only grouped changes (typing in an editor) can be an editor's echo of
+      // an undo; a discrete change such as a tick or a cell edit is always a step.
+      const settling = !!opts.group && now - e.lastUndo < SETTLE_MS;
       const grouped = opts.group && now - e.lastPush < GROUP_MS && e.past.length > 0;
       if (!settling && !grouped) {
         e.past.push(dataRef.current);
