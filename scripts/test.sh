@@ -25,7 +25,7 @@ src/history.ts|s/const prev = e.past.pop();/const prev = e.past.shift();/|US-011
 src/textSize.ts|s/{ s: 0.85, m: 1, l: 1.25 }/{ s: 1, m: 1, l: 1 }/|US-008
 src/items/SheetItem.tsx|s/else cells\[k\] = pastedRaw(v);/else cells[k] = v;/|US-009
 src/history.ts|s/const settling = !!opts.group \&\& /const settling = /|US-011: a change made straight after
-src/items/FlowItem.tsx|s/if (cs.isValid .. !cs.fromNode) return;/return;/|US-010: dragging from a handle
+src/items/FlowItem.tsx|s/closest(.\.react-flow__node.)/closest(String.name)/|US-010: dragging from a handle
 src/history.ts|s/!!kind \&\& kind === e.lastGroup \&\& /!!kind \&\& /|US-010: undo'
 
 COPY='mkdir -p /work && cd /src && tar --exclude=./node_modules --exclude=./dist --exclude=./.git -cf - . | (cd /work && tar xf -) && cd /work'
@@ -47,6 +47,9 @@ if [ "$VERIFY" = 1 ]; then
     summary=$(grep -E "[0-9]+ (passed|failed)" /tmp/verify-$$.log | tr "\n" " " || true)
     if [ "$rc" -eq 99 ]; then
       echo "verify-fails: BROKEN SABOTAGE for $file (sed matched nothing)"; failed=1
+    elif grep -q "webServer was not able to start" /tmp/verify-$$.log; then
+      # A sabotage that stops the build turns everything red without testing anything.
+      echo "verify-fails: BROKEN SABOTAGE for $file (the app no longer builds)"; failed=1
     elif [ "$rc" -ne 0 ]; then
       echo "verify-fails: OK   $grep_for went red when $file was broken ($summary)"
     else
