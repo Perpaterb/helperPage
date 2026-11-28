@@ -30,15 +30,16 @@ As a user, I want a YouTube video on my board that I can play in place.
 - [x] In edit mode a cover sits over the video so dragging and resizing work
 - [x] An "Open on YouTube" link is always shown on the tile, so a video whose owner blocks embedding can still be watched
 
-## US-007 To-do: reorder outside edit mode, delete only in edit mode
+## US-007 To-do: reorder outside edit mode, delete only in edit mode (done)
 
 As a user, I want to reorder tasks without accidentally grabbing the whole list, and not delete tasks by accident.
 
-- [ ] Outside edit mode, each task has a drag handle (⠿); dragging it reorders the list, with mouse and touch
-- [ ] Outside edit mode there are no delete buttons
-- [ ] In edit mode each task shows a delete (×) button that works with one click and doesn't start a move of the item
-- [ ] In edit mode tasks can't be reordered; dragging anywhere else on the list moves the whole to-do item
-- [ ] Ticking and adding tasks work outside edit mode, as now
+- [x] Outside edit mode, each task has a drag handle (⠿); dragging it reorders the list, with mouse and touch
+- [x] Outside edit mode there are no delete buttons
+- [x] In edit mode each task shows a delete (×) button that works with one click and doesn't start a move of the item
+- [x] In edit mode tasks can't be reordered; dragging anywhere else on the list moves the whole to-do item
+- [x] Ticking and adding tasks work outside edit mode, as now
+- [x] A list longer than the tile scrolls inside it (the add box no longer covers the last tasks), and dragging near the list's top or bottom edge scrolls it
 
 ## US-008 Text size per part of each item
 
@@ -87,16 +88,16 @@ As a user, I want a Miro-style flowchart on my board.
 - [ ] All of this works outside edit mode; in edit mode the canvas is covered so the item can be moved and resized
 - [ ] Shapes, arrows, labels, colours and the view are saved with the item and included in Export/Import
 
-## US-011 Undo in to-do lists and notes
+## US-011 Undo in to-do lists and notes (done)
 
 As a user, I want to undo a mistake in a to-do list or a note, the way I can in a sketch.
 
-- [ ] To-do and Notes items have an Undo button (↶) in their header, like the sketch item; it is disabled when there is nothing to undo
-- [ ] To-do undo reverses the last change: tick or untick, add, reorder, or delete (a task deleted in edit mode can be restored afterwards outside edit mode)
-- [ ] Notes undo reverses the last edit, in both the preview and the raw Markdown view; a burst of typing is undone as one step, not one letter at a time
-- [ ] Ctrl/Cmd+Z works too: in notes while typing, and in a to-do list when it has focus but the add-task box is empty
-- [ ] Repeated presses go back at least 50 steps
-- [ ] The undo history lasts while the page is open (it survives switching tabs) and starts fresh after a reload
+- [x] To-do and Notes items have an Undo button (↶) in their header, like the sketch item; it is disabled when there is nothing to undo
+- [x] To-do undo reverses the last change: tick or untick, add, reorder, or delete (a task deleted in edit mode can be restored afterwards outside edit mode)
+- [x] Notes undo reverses the last edit, in both the preview and the raw Markdown view; a burst of typing is undone as one step, not one letter at a time
+- [x] Ctrl/Cmd+Z works too: in notes while typing, and in a to-do list when it has focus but the add-task box is empty
+- [x] Repeated presses go back at least 50 steps
+- [x] The undo history lasts while the page is open (it survives switching tabs) and starts fresh after a reload
 
 ---
 

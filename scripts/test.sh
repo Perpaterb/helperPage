@@ -4,8 +4,8 @@
 #
 #   ./scripts/test.sh                 # whole suite
 #   ./scripts/test.sh --grep US-005   # extra args go to `playwright test`
-#   ./scripts/test.sh --verify-fails  # breaks the video embed in a throwaway
-#                                     # copy and checks that the suite goes red
+#   ./scripts/test.sh --verify-fails  # breaks features one at a time in a
+#                                     # throwaway copy; each must turn its tests red
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -16,30 +16,45 @@ for a in "$@"; do
   if [ "$a" = "--verify-fails" ]; then VERIFY=1; else ARGS+=("$a"); fi
 done
 
-# The repo is mounted read-only and copied, so a sabotaged copy can never
-# leak back into the working tree.
-INNER='set -e
-mkdir -p /work && cd /src && tar --exclude=./node_modules --exclude=./dist --exclude=./.git -cf - . | (cd /work && tar xf -)
-cd /work
+# Each sabotage is: file | sed expression | tests that must go red. They are
+# applied one at a time to a throwaway copy inside the container, never to
+# the working tree.
+SABOTAGE='src/youtube.ts|s#youtube-nocookie.com/embed/#youtube-nocookie.com/broken/#|US-005
+src/items/TodoItem.tsx|0,/{editMode \&\& (/s//{true \&\& (/|US-007
+src/history.ts|s/const prev = e.past.pop();/const prev = e.past.shift();/|US-011'
+
+COPY='mkdir -p /work && cd /src && tar --exclude=./node_modules --exclude=./dist --exclude=./.git -cf - . | (cd /work && tar xf -) && cd /work'
+
 if [ "$VERIFY" = 1 ]; then
-  sed -i "s#youtube-nocookie.com/embed/#youtube-nocookie.com/broken/#" src/youtube.ts
-  grep -q "broken/" src/youtube.ts
+  failed=0
+  while IFS='|' read -r file expr grep_for; do
+    set +e
+    docker run --rm --ipc=host -v "$PWD":/src:ro "$IMAGE" bash -c "
+      set -e
+      $COPY
+      before=\$(md5sum $file)
+      sed -i '$expr' $file
+      [ \"\$before\" != \"\$(md5sum $file)\" ] || { echo 'sabotage did not change $file'; exit 99; }
+      npm ci --no-audit --no-fund --loglevel=error
+      npx playwright test --grep '$grep_for' --reporter=line" > /tmp/verify-$$.log 2>&1
+    rc=$?
+    set -e
+    summary=$(grep -E "[0-9]+ (passed|failed)" /tmp/verify-$$.log | tr '\n' ' ')
+    if [ "$rc" -eq 99 ]; then
+      echo "verify-fails: BROKEN SABOTAGE for $file (sed matched nothing)"; failed=1
+    elif [ "$rc" -ne 0 ]; then
+      echo "verify-fails: OK   $grep_for went red when $file was broken ($summary)"
+    else
+      echo "verify-fails: FAIL $grep_for stayed green when $file was broken ($summary)"; failed=1
+    fi
+  done <<< "$SABOTAGE"
+  rm -f /tmp/verify-$$.log
+  exit "$failed"
 fi
-npm ci --no-audit --no-fund --loglevel=error
-npx playwright test "$@"'
 
 set +e
-docker run --rm --ipc=host -e VERIFY="$VERIFY" \
-  -v "$PWD":/src:ro ${OUT_DIR:+-v "$OUT_DIR":/out} "$IMAGE" bash -c "$INNER" bash "${ARGS[@]}"
+docker run --rm --ipc=host -v "$PWD":/src:ro ${OUT_DIR:+-v "$OUT_DIR":/out} "$IMAGE" \
+  bash -c "$COPY && npm ci --no-audit --no-fund --loglevel=error && npx playwright test \"\$@\"" bash "${ARGS[@]}"
 code=$?
 set -e
-
-if [ "$VERIFY" = 1 ]; then
-  if [ "$code" -ne 0 ]; then
-    echo "verify-fails: OK, the suite went red on a broken embed URL"
-    exit 0
-  fi
-  echo "verify-fails: FAILED, the suite stayed green with a broken embed URL"
-  exit 1
-fi
 exit "$code"

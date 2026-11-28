@@ -643,13 +643,52 @@ body {
   font-size: 13px;
   gap: 6px;
 }
+.item-todo-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
 .item-todo-title {
+  flex: 1;
+  min-width: 0;
   font-weight: 600;
   font-size: 14px;
-  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-todo:focus {
+  outline: none;
+}
+/* Undo button shared by to-do and notes headers */
+.item-undo-btn {
+  width: 24px;
+  height: 22px;
+  flex-shrink: 0;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--fg);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.item-undo-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+/* Edit mode is for moving items; the item's own edit/resize buttons sit here */
+.item.edit .item-undo-btn,
+.item.resize .item-undo-btn {
+  visibility: hidden;
 }
 .item-todo-list {
   flex: 1;
+  min-height: 0; /* scroll inside the tile instead of running under the add box */
   overflow: auto;
   display: flex;
   flex-direction: column;
@@ -684,30 +723,30 @@ body {
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: none; /* let a touch drag reorder instead of scrolling */
   padding: 0 2px;
 }
-.todo-row.reorder {
-  cursor: grab;
-  pointer-events: auto;
-  background: rgba(127, 127, 127, 0.05);
-  border-radius: 4px;
-  padding: 2px 4px;
-}
-.todo-row.reorder:active {
+.todo-grip:active {
   cursor: grabbing;
 }
-.todo-row.drag-over {
-  border-top: 2px solid var(--accent);
+.todo-row.dragging {
+  opacity: 0.4;
 }
-/* Ensure reorder rows inside a blocked item still receive drag events */
-.item-content.blocked .todo-row.reorder,
-.item-content.blocked .todo-row.reorder .todo-del,
-.item-content.blocked .todo-row.reorder .todo-grip {
+.todo-row.drop-before {
+  box-shadow: 0 -2px 0 var(--accent);
+}
+.todo-row.drop-after {
+  box-shadow: 0 2px 0 var(--accent);
+}
+/* In edit mode item content is covered so the item can be dragged; the
+   delete buttons are the one thing that still takes clicks. */
+.item-content.blocked .todo-del {
   pointer-events: auto;
 }
 .todo-add {
   display: flex;
   gap: 4px;
+  flex-shrink: 0;
 }
 .todo-add input {
   flex: 1;
@@ -743,7 +782,9 @@ body {
   gap: 6px;
 }
 .item-notes-spacer {
-  /* Balances the title so the button stays centered */
+  /* Balances the title so the mode button stays centred; holds undo */
+  display: flex;
+  justify-content: flex-end;
 }
 .item-notes-title {
   font-weight: 600;

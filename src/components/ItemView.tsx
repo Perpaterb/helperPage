@@ -53,6 +53,7 @@ export function ItemView({
   } else if (item.type === 'todo') {
     inner = (
       <TodoItem
+        itemId={item.id}
         data={item.data as TodoData}
         onChange={d => dispatch({ type: 'UPDATE_ITEM_DATA', id: item.id, data: d })}
         searchQuery={searchQuery}
@@ -62,6 +63,7 @@ export function ItemView({
   } else if (item.type === 'notes') {
     inner = (
       <NotesItem
+        itemId={item.id}
         data={item.data as NotesData}
         onChange={d => dispatch({ type: 'UPDATE_ITEM_DATA', id: item.id, data: d })}
         searchQuery={searchQuery}

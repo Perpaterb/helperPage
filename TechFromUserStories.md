@@ -10,7 +10,7 @@ Entries start as **Planned** and become **Built** as work lands.
 **Built.**
 - Playwright 1.63 (`@playwright/test`, dev dependency) runs inside the `mcr.microsoft.com/playwright:v1.63.0-noble` Docker image. Nothing Node-related runs on the host.
 - `scripts/test.sh` copies the repo (read-only mount) into the container, runs `npm ci`, builds, serves with `vite preview` and runs the suite. Extra args go to `playwright test`.
-- `scripts/test.sh --verify-fails` breaks the YouTube embed URL in the throwaway copy and passes only if the suite goes red. Last run: 3 tests failed as expected.
+- `scripts/test.sh --verify-fails` applies each sabotage in its list (video embed URL, to-do delete shown outside edit mode, undo popping the wrong end) to a throwaway copy, one at a time, and passes only if that story's tests go red. Last run (28 Nov 2026): US-005 3 failed, US-007 1 failed, US-011 5 failed, as expected.
 - `scripts/smoke.sh --target <url>` runs the `@smoke` tests against any deployed copy.
 - `scripts/story-coverage.mjs` reports which active stories have an E2E test named after them.
 - Tests tagged `@network` talk to YouTube for real and need internet access.
@@ -30,10 +30,13 @@ Entries start as **Planned** and become **Built** as work lands.
 
 ## US-007 To-do: reorder outside edit mode, delete only in edit mode
 
-**Planned.**
-- Replace HTML5 drag-and-drop (no touch support) with pointer-event reordering from the grip, active only outside edit mode.
-- Delete button rendered only in edit mode; a CSS exception lets it receive clicks while the rest of the item content is covered, and it stops pointerdown so it never starts an item move.
-- Files: `src/items/TodoItem.tsx`, `src/styles.css`, `tests/e2e/todo.spec.ts` (new).
+**Built.**
+- HTML5 drag-and-drop replaced with pointer-event reordering from the ⠿ handle (pointer capture, `touch-action: none`), so mouse and touch both work. Only rendered outside edit mode. The drop point comes from row midpoints; a line shows where the task will land.
+- Dragging near the top or bottom of the list scrolls it.
+- The × button is only rendered in edit mode. A CSS exception (`.item-content.blocked .todo-del`) lets it take clicks while the rest of the content is covered, and it stops `pointerdown` so it never starts an item move. Checkboxes are disabled in edit mode.
+- Fixed a layout bug found by the tests: the list had no `min-height: 0`, so a long list ran under the add box instead of scrolling, and its last tasks couldn't be clicked.
+- Tests: `tests/e2e/todo.spec.ts` (mouse reorder, touch reorder via CDP touch events, edit-mode delete without moving the item, edit-mode drag moves the item, tick and add, long list scrolling and drag-to-top).
+- Files: `src/items/TodoItem.tsx`, `src/components/ItemView.tsx`, `src/styles.css`, `tests/e2e/todo.spec.ts` (new), `tests/e2e/helpers.ts`.
 
 ## US-008 Text size per part of each item
 
@@ -60,10 +63,13 @@ Entries start as **Planned** and become **Built** as work lands.
 
 ## US-011 Undo in to-do lists and notes
 
-**Planned.**
-- Shared `useItemHistory` hook: an in-memory stack of past item data per item ID (module-level map, so it survives an item unmounting when switching tabs), capped at 100 entries. Changes within 800ms of each other are grouped into one step so typing undoes in bursts.
-- To-do and Notes headers get an ↶ button wired to it; the same history will back the spreadsheet and flowchart undo (US-009, US-010).
-- Files: `src/history.ts` (new), `src/items/TodoItem.tsx`, `src/items/NotesItem.tsx`, `src/styles.css`, `tests/e2e/undo.spec.ts` (new).
+**Built.**
+- `src/history.ts`: `useItemHistory(itemId, data, onChange)` returns `commit`, `undo` and `canUndo`. History lives in a module-level map keyed by item ID (survives tab switches, cleared on reload), capped at 100 steps. `commit(next, { group: true })` folds changes less than 800ms apart into one step. Changes arriving within 400ms of an undo (the Markdown editor re-emitting after it reloads) don't create new steps.
+- To-do: every change (add, tick, reorder, delete) goes through `commit`. Ctrl/Cmd+Z on the focused list undoes, except while text is being typed into the add box.
+- Notes: both views commit with grouping. In the raw view Ctrl/Cmd+Z is routed to the item history, because the browser's own textarea undo only removed one letter at a time with React's controlled input (found by the tests). In the preview, Ctrl/Cmd+Z is the editor's own undo.
+- The ↶ button sits in the item header and is hidden in edit mode, where the item's own edit/resize buttons occupy that corner.
+- Tests: `tests/e2e/undo.spec.ts` (to-do steps in order, Ctrl+Z rules, 50+ steps, survives tab switch, notes bursts in raw view, notes button in preview, Ctrl+Z in both notes views).
+- Files: `src/history.ts` (new), `src/items/TodoItem.tsx`, `src/items/NotesItem.tsx`, `src/components/ItemView.tsx`, `src/styles.css`, `tests/e2e/undo.spec.ts` (new).
 
 # Backlog (not started)
 

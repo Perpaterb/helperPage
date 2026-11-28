@@ -39,3 +39,33 @@ export async function toggleEditMode(page: Page) {
 export async function savedState(page: Page): Promise<any> {
   return page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), STORAGE_KEY);
 }
+
+// Adds an item through the real UI (edit mode, + slot, Add Item popup), closes
+// the edit popup that opens for it, and leaves edit mode.
+export async function addItem(page: Page, typeName: RegExp) {
+  await toggleEditMode(page);
+  await expect(page.locator('.plus-cell').first()).toBeVisible();
+  await page.locator('.plus-cell').first().click();
+  await page.getByRole('button', { name: typeName }).click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await toggleEditMode(page);
+  await expect(page.locator('.item.edit')).toHaveCount(0);
+}
+
+export async function itemsOfType(page: Page, type: string): Promise<any[]> {
+  const s = await savedState(page);
+  return Object.values(s?.items || {}).filter((i: any) => i.type === type) as any[];
+}
+
+// Test setup: make the first item of a type taller than its default size,
+// through the same saved state the app reloads from.
+export async function setItemHeight(page: Page, type: string, h: number) {
+  await page.evaluate(([k, t, hh]) => {
+    const s = JSON.parse(localStorage.getItem(k as string)!);
+    const it: any = Object.values(s.items).find((i: any) => i.type === t);
+    for (const key of Object.keys(it.layouts)) if (it.layouts[key]) it.layouts[key].h = hh;
+    localStorage.setItem(k as string, JSON.stringify(s));
+  }, [STORAGE_KEY, type, h] as const);
+  await page.reload();
+  await expect(page.locator('.top-bar')).toBeVisible();
+}
