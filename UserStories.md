@@ -67,6 +67,7 @@ As a user, I want a spreadsheet on my board with real formulas that can use numb
 - [ ] Add and remove rows and columns; drag a column edge to resize it
 - [ ] Arrow keys, Enter and Tab move between cells; typing starts editing; a formula bar shows the selected cell's formula
 - [ ] Board search finds spreadsheets by title, sheet ID and cell contents
+- [ ] An Undo button (↶) and Ctrl/Cmd+Z (when not typing in a cell) undo the last change: cell edit, paste, clear, row/column add or remove, column resize. Repeated presses go back at least 50 steps
 - [ ] All of this works outside edit mode; in edit mode the grid is covered so the item can be moved and resized
 
 ## US-010 Flowchart item
@@ -82,8 +83,20 @@ As a user, I want a Miro-style flowchart on my board.
 - [ ] Select a shape or arrow and press Delete/Backspace (or a toolbar button) to remove it
 - [ ] Ctrl/Cmd+scroll or a trackpad pinch zooms, +/− buttons zoom, dragging the background pans, and a "fit" button shows the whole chart. Plain scrolling still scrolls the page
 - [ ] Board search finds flowcharts by title, shape text and arrow labels
+- [ ] An Undo button (↶) and Ctrl/Cmd+Z (when not typing in a shape or label) undo the last change: add, move, resize, delete, text, colour, arrow. Repeated presses go back at least 50 steps
 - [ ] All of this works outside edit mode; in edit mode the canvas is covered so the item can be moved and resized
 - [ ] Shapes, arrows, labels, colours and the view are saved with the item and included in Export/Import
+
+## US-011 Undo in to-do lists and notes
+
+As a user, I want to undo a mistake in a to-do list or a note, the way I can in a sketch.
+
+- [ ] To-do and Notes items have an Undo button (↶) in their header, like the sketch item; it is disabled when there is nothing to undo
+- [ ] To-do undo reverses the last change: tick or untick, add, reorder, or delete (a task deleted in edit mode can be restored afterwards outside edit mode)
+- [ ] Notes undo reverses the last edit, in both the preview and the raw Markdown view; a burst of typing is undone as one step, not one letter at a time
+- [ ] Ctrl/Cmd+Z works too: in notes while typing, and in a to-do list when it has focus but the add-task box is empty
+- [ ] Repeated presses go back at least 50 steps
+- [ ] The undo history lasts while the page is open (it survives switching tabs) and starts fresh after a reload
 
 ---
 

@@ -58,6 +58,13 @@ Entries start as **Planned** and become **Built** as work lands.
 - Wheel zoom limited to Ctrl/Cmd+wheel so the page keeps scrolling over a chart.
 - Files (planned): `src/items/FlowItem.tsx` (new), `src/flow/ShapeNode.tsx` (new), `src/flow/LabelEdge.tsx` (new), wiring in `src/components/*`, `src/types.ts`, `src/store.tsx`, `tests/e2e/flow.spec.ts` (new).
 
+## US-011 Undo in to-do lists and notes
+
+**Planned.**
+- Shared `useItemHistory` hook: an in-memory stack of past item data per item ID (module-level map, so it survives an item unmounting when switching tabs), capped at 100 entries. Changes within 800ms of each other are grouped into one step so typing undoes in bursts.
+- To-do and Notes headers get an ↶ button wired to it; the same history will back the spreadsheet and flowchart undo (US-009, US-010).
+- Files: `src/history.ts` (new), `src/items/TodoItem.tsx`, `src/items/NotesItem.tsx`, `src/styles.css`, `tests/e2e/undo.spec.ts` (new).
+
 # Backlog (not started)
 
 ## US-001 Sign in with Google
