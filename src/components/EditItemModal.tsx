@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore, sheetIdTaken } from '../store';
 import { Modal } from './Modal';
-import { ButtonData, NotesData, TodoData, FolderData, SketchData, VideoData, SheetData } from '../types';
+import { ButtonData, NotesData, TodoData, FolderData, SketchData, VideoData, SheetData, FlowData } from '../types';
 import { sheetIdProblem } from '../sheet/refs';
 import { parseYouTubeUrl } from '../youtube';
 import { resolveBg } from '../colors';
@@ -237,6 +237,24 @@ export function EditItemModal({
           />
           <Size part="title" label="Title size" />
           <Size part="cells" label="Cell size" />
+          <ColorField />
+        </>
+      )}
+      {item.type === 'flow' && (
+        <>
+          <label>
+            Title
+            <input
+              type="text"
+              value={(item.data as FlowData).title}
+              onChange={e => update({ title: e.target.value })}
+              onFocus={selectAll}
+              onKeyDown={closeOnEnter}
+            />
+          </label>
+          <Size part="title" label="Title size" />
+          <Size part="shapes" label="Shape text size" />
+          <Size part="labels" label="Arrow label size" />
           <ColorField />
         </>
       )}

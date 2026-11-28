@@ -1,6 +1,6 @@
 import type { TextSizes } from './textSize';
 
-export type ItemType = 'button' | 'todo' | 'notes' | 'folder' | 'sketch' | 'video' | 'sheet';
+export type ItemType = 'button' | 'todo' | 'notes' | 'folder' | 'sketch' | 'video' | 'sheet' | 'flow';
 
 export interface ButtonData {
   textSizes?: TextSizes;
@@ -76,7 +76,40 @@ export interface SheetData {
   bgDark?: string;
 }
 
-export type ItemData = ButtonData | TodoData | NotesData | FolderData | SketchData | VideoData | SheetData;
+export type FlowShape = 'rect' | 'round' | 'ellipse' | 'diamond';
+
+// Positions and sizes are in chart units (pixels at 100% zoom).
+export interface FlowNode {
+  id: string;
+  shape: FlowShape;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  text: string;
+  color: string; // fill, #rrggbb
+}
+
+export interface FlowEdge {
+  id: string;
+  source: string;
+  target: string;
+  sourceHandle?: string; // 't' | 'r' | 'b' | 'l'
+  targetHandle?: string;
+  label?: string;
+}
+
+export interface FlowData {
+  textSizes?: TextSizes;
+  title: string;
+  nodes: FlowNode[];
+  edges: FlowEdge[];
+  viewport?: { x: number; y: number; zoom: number };
+  bgLight?: string;
+  bgDark?: string;
+}
+
+export type ItemData = ButtonData | TodoData | NotesData | FolderData | SketchData | VideoData | SheetData | FlowData;
 
 export interface SizePos {
   x: number;

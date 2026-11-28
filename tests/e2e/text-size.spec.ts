@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { test, expect, Page } from '@playwright/test';
 import { openFreshBoard, toggleEditMode, savedState, STORAGE_KEY } from './helpers';
+import { addShape, connect, labelEdge, moveNode, typeInShape } from './flow-helpers';
 
 // Each text part, the selector that shows it, and its size before text sizes
 // existed (from the stylesheet on main at dc11943). Medium must equal these.
@@ -14,7 +15,11 @@ const PARTS = [
   { type: /^▶\s*Video/, item: 'video', label: 'Title size', part: 'title', sel: '.item-video-title', base: 13 },
   // Spreadsheet sizes are new with US-009; Medium is the size it was built with.
   { type: /^▦\s*Spreadsheet/, item: 'sheet', label: 'Title size', part: 'title', sel: '.item-sheet-title', base: 14 },
-  { type: /^▦\s*Spreadsheet/, item: 'sheet', label: 'Cell size', part: 'cells', sel: '.item-sheet-grid td', base: 13 }
+  { type: /^▦\s*Spreadsheet/, item: 'sheet', label: 'Cell size', part: 'cells', sel: '.item-sheet-grid td', base: 13 },
+  // Flowchart sizes are new with US-010.
+  { type: /^⬡\s*Flowchart/, item: 'flow', label: 'Title size', part: 'title', sel: '.item-flow-title', base: 14 },
+  { type: /^⬡\s*Flowchart/, item: 'flow', label: 'Shape text size', part: 'shapes', sel: '.flow-shape-text', base: 13 },
+  { type: /^⬡\s*Flowchart/, item: 'flow', label: 'Arrow label size', part: 'labels', sel: '.flow-edge-label', base: 12 }
 ];
 
 const fontPx = (page: Page, sel: string) =>
@@ -47,6 +52,15 @@ for (const p of PARTS) {
     if (p.item === 'todo') {
       await page.getByPlaceholder('Add task…').fill('Milk');
       await page.getByPlaceholder('Add task…').press('Enter');
+    }
+    if (p.item === 'flow') {
+      const a = await addShape(page, 'rectangle');
+      await moveNode(page, a, -100, 0);
+      await typeInShape(page, a, 'One');
+      const b = await addShape(page, 'rectangle');
+      await moveNode(page, b, 100, 0);
+      await connect(page, a, b);
+      await labelEdge(page, 0, 'yes');
     }
 
     // Medium is today's size, and nothing is stored for it.

@@ -12,6 +12,7 @@ interface Entry {
   past: unknown[];
   lastPush: number;
   lastUndo: number;
+  lastGroup: string | null;
 }
 
 const histories = new Map<string, Entry>();
@@ -20,7 +21,7 @@ const listeners = new Map<string, Set<() => void>>();
 function entryFor(id: string): Entry {
   let e = histories.get(id);
   if (!e) {
-    e = { past: [], lastPush: 0, lastUndo: 0 };
+    e = { past: [], lastPush: 0, lastUndo: 0, lastGroup: null };
     histories.set(id, e);
   }
   return e;
@@ -46,20 +47,27 @@ export function useItemHistory<T>(itemId: string, data: T, onChange: (d: T) => v
   }, [itemId]);
 
   // Apply a change and remember the state before it. With `group`, changes
-  // that arrive in quick succession (typing) become a single undo step.
+  // of the same kind that arrive in quick succession (typing, dragging across
+  // a colour picker) become a single undo step. A string names the kind, so a
+  // colour change straight after a label edit is still its own step.
   const commit = useCallback(
-    (next: T, opts: { group?: boolean } = {}) => {
+    (next: T, opts: { group?: boolean | string } = {}) => {
       const e = entryFor(itemId);
       const now = Date.now();
+      const kind = opts.group === true ? 'default' : opts.group || null;
       // Only grouped changes (typing in an editor) can be an editor's echo of
       // an undo; a discrete change such as a tick or a cell edit is always a step.
       const settling = !!opts.group && now - e.lastUndo < SETTLE_MS;
-      const grouped = opts.group && now - e.lastPush < GROUP_MS && e.past.length > 0;
+      const grouped =
+        !!kind && kind === e.lastGroup && now - e.lastPush < GROUP_MS && e.past.length > 0;
       if (!settling && !grouped) {
         e.past.push(dataRef.current);
         if (e.past.length > MAX_STEPS) e.past.shift();
       }
-      if (!settling) e.lastPush = now;
+      if (!settling) {
+        e.lastPush = now;
+        e.lastGroup = kind;
+      }
       onChange(next);
       notify(itemId);
     },
@@ -72,6 +80,7 @@ export function useItemHistory<T>(itemId: string, data: T, onChange: (d: T) => v
     if (prev === undefined) return;
     e.lastUndo = Date.now();
     e.lastPush = 0;
+    e.lastGroup = null;
     onChange(prev as T);
     notify(itemId);
   }, [itemId, onChange]);

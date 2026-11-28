@@ -5,10 +5,12 @@ import { NotesItem } from '../items/NotesItem';
 import { FolderItem } from '../items/FolderItem';
 import { SketchItem } from '../items/SketchItem';
 import { VideoItem } from '../items/VideoItem';
-import { Item, ButtonData, TodoData, NotesData, FolderData, SketchData, VideoData, SheetData } from '../types';
+import { Item, ButtonData, TodoData, NotesData, FolderData, SketchData, VideoData, SheetData, FlowData } from '../types';
 
 // The formula engine is large, so it only loads when a board has a spreadsheet.
 const SheetItem = lazy(() => import('../items/SheetItem').then(m => ({ default: m.SheetItem })));
+// React Flow is only loaded when a board has a flowchart.
+const FlowItem = lazy(() => import('../items/FlowItem').then(m => ({ default: m.FlowItem })));
 import { useStore } from '../store';
 import { Corner } from '../uiContext';
 import { textSizeVars } from '../textSize';
@@ -105,6 +107,18 @@ export function ItemView({
           data={item.data as SheetData}
           onChange={d => dispatch({ type: 'UPDATE_ITEM_DATA', id: item.id, data: d })}
           editMode={editMode || resizeMode}
+        />
+      </Suspense>
+    );
+  } else if (item.type === 'flow') {
+    inner = (
+      <Suspense fallback={<div className="item-sheet-loading">Loading flowchart…</div>}>
+        <FlowItem
+          itemId={item.id}
+          data={item.data as FlowData}
+          onChange={d => dispatch({ type: 'UPDATE_ITEM_DATA', id: item.id, data: d })}
+          editMode={editMode || resizeMode}
+          fg={fg}
         />
       </Suspense>
     );

@@ -1611,3 +1611,206 @@ body {
 .item-sheet-grid thead th {
   position: sticky;
 }
+
+/* Flowchart item */
+.item-flow {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 8px;
+  gap: 6px;
+}
+.item-flow-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.item-flow-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  font-size: calc(14px * var(--ts-title, 1));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-flow-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  overflow: hidden;
+  outline: none;
+}
+.item-flow-canvas:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.item-flow .react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: currentColor;
+  --xy-edge-stroke-selected: var(--accent);
+  --xy-edge-stroke-width: 1.6;
+  --xy-connectionline-stroke: var(--accent);
+  --xy-handle-background-color: var(--accent);
+  --xy-handle-border-color: #fff;
+  --xy-resize-background-color: var(--accent);
+  color: inherit;
+}
+.flow-tool {
+  height: 24px;
+  min-width: 26px;
+  padding: 0 5px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--fg);
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.flow-tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.item.edit .flow-tool,
+.item.resize .flow-tool,
+.item.edit .flow-colour-pop,
+.item.resize .flow-colour-pop {
+  visibility: hidden;
+}
+.flow-toolbar,
+.flow-zoom {
+  position: absolute;
+  display: flex;
+  gap: 3px;
+  z-index: 5;
+}
+.flow-toolbar {
+  top: 6px;
+  left: 6px;
+  flex-wrap: wrap;
+  right: 6px;
+  pointer-events: none;
+}
+.flow-toolbar > * {
+  pointer-events: auto;
+}
+.flow-zoom {
+  bottom: 6px;
+  right: 6px;
+}
+.flow-colour-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+.flow-colour-pop {
+  position: absolute;
+  top: 36px;
+  left: 6px;
+  z-index: 6;
+  padding: 8px;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  max-height: calc(100% - 44px);
+  overflow: auto;
+}
+.flow-shape {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.flow-shape-svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.flow-shape-outline {
+  stroke: currentColor;
+  stroke-opacity: 0.55;
+  stroke-width: 1.5;
+}
+.react-flow__node.selected .flow-shape-outline {
+  stroke: var(--accent);
+  stroke-opacity: 1;
+  stroke-width: 2;
+}
+.flow-shape-text,
+.flow-shape-input {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 4px 8px;
+  font-size: calc(13px * var(--ts-shapes, 1));
+  line-height: 1.25;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.shape-diamond .flow-shape-text,
+.shape-diamond .flow-shape-input,
+.shape-ellipse .flow-shape-text,
+.shape-ellipse .flow-shape-input {
+  padding: 8px 18%;
+}
+.flow-shape-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  font-family: inherit;
+  /* A textarea can't centre its text vertically, so it sits as a band
+     across the middle of the shape. */
+  display: block;
+  top: 50%;
+  bottom: auto;
+  height: 3.75em;
+  transform: translateY(-50%);
+}
+.flow-handle {
+  width: 9px;
+  height: 9px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.react-flow__node:hover .flow-handle,
+.react-flow__node.selected .flow-handle,
+.react-flow.connecting .flow-handle {
+  opacity: 1;
+}
+.flow-edge-label {
+  position: absolute;
+  pointer-events: all;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--card-border);
+  font-size: calc(12px * var(--ts-labels, 1));
+  white-space: nowrap;
+  cursor: default;
+}
+.flow-edge-label.selected {
+  border-color: var(--accent);
+}
+.flow-edge-input {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+}

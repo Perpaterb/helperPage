@@ -24,7 +24,9 @@ src/items/TodoItem.tsx|0,/{editMode \&\& (/s//{true \&\& (/|US-007
 src/history.ts|s/const prev = e.past.pop();/const prev = e.past.shift();/|US-011
 src/textSize.ts|s/{ s: 0.85, m: 1, l: 1.25 }/{ s: 1, m: 1, l: 1 }/|US-008
 src/items/SheetItem.tsx|s/else cells\[k\] = pastedRaw(v);/else cells[k] = v;/|US-009
-src/history.ts|s/const settling = !!opts.group \&\& /const settling = /|US-011: a change made straight after'
+src/history.ts|s/const settling = !!opts.group \&\& /const settling = /|US-011: a change made straight after
+src/items/FlowItem.tsx|s/if (cs.isValid .. !cs.fromNode) return;/return;/|US-010: dragging from a handle
+src/history.ts|s/!!kind \&\& kind === e.lastGroup \&\& /!!kind \&\& /|US-010: undo'
 
 COPY='mkdir -p /work && cd /src && tar --exclude=./node_modules --exclude=./dist --exclude=./.git -cf - . | (cd /work && tar xf -) && cd /work'
 

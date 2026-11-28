@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useReducer } from 'react';
 import { nanoid } from 'nanoid';
 import { AppState, Item, ItemType, Tab, emptyState, SizePos, DEFAULT_TAB_ID, SheetData } from './types';
+import { defaultFlowData } from './flow/model';
 import { DEFAULT_COLS, DEFAULT_ROWS, nextSheetId, renameSheetInFormula, sameSheetId } from './sheet/refs';
 
 const STORAGE_KEY = 'helperpage.state.v1';
@@ -342,6 +343,7 @@ export function sheetIdTaken(state: AppState, id: string, exceptItem: string): b
 }
 
 function defaultData(t: ItemType): any {
+  if (t === 'flow') return defaultFlowData();
   if (t === 'sheet') {
     return { title: 'Spreadsheet', sheetId: 'Sheet1', rows: DEFAULT_ROWS, cols: DEFAULT_COLS, cells: {}, bgLight: '#ffffff', bgDark: '#1f2430' };
   }

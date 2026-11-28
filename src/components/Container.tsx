@@ -9,6 +9,7 @@ import { EditItemModal } from './EditItemModal';
 import { AddItemModal } from './AddItemModal';
 import { SizePos } from '../types';
 import { resolveBg, textColorFor } from '../colors';
+import { flowMatches } from '../flow/model';
 import { startEdgeScroll, stopEdgeScroll, updateEdgeScroll } from '../edgeScroll';
 
 interface Props {
@@ -285,7 +286,8 @@ export function Container({ slotCount, searchQuery, slotPx }: Props) {
       (data.markdown || '').toLowerCase().includes(q) ||
       (data.entries || []).some((e: any) => e.text.toLowerCase().includes(q)) ||
       (data.sheetId || '').toLowerCase().includes(q) ||
-      Object.values(data.cells || {}).some((c: any) => String(c).toLowerCase().includes(q))
+      Object.values(data.cells || {}).some((c: any) => String(c).toLowerCase().includes(q)) ||
+      (it.type === 'flow' && flowMatches(data, q))
     );
   };
 
@@ -417,11 +419,13 @@ export function Container({ slotCount, searchQuery, slotPx }: Props) {
         <AddItemModal
           onPick={type => {
             // Videos default to roughly 16:9 plus the title strip; spreadsheets
-            // get room for the default 5 x 10 grid.
+            // get room for the default 5 x 10 grid; flowcharts get room to draw.
             const avail = type === 'video'
               ? availableSize(addingAt.x, addingAt.y, slotCount, occupied, 4, 5)
               : type === 'sheet'
               ? availableSize(addingAt.x, addingAt.y, slotCount, occupied, 5, 8)
+              : type === 'flow'
+              ? availableSize(addingAt.x, addingAt.y, slotCount, occupied, 6, 7)
               : availableSize(addingAt.x, addingAt.y, slotCount, occupied);
             const size = type === 'button'
               ? { w: Math.min(2, avail.w), h: Math.min(2, avail.h) }

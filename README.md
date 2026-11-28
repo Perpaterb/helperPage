@@ -7,13 +7,16 @@ Live at: **https://perpaterb.github.io/helperPage/**
 ## Features
 
 - **Slot-based grid** — items snap to a responsive grid that grows in groups of 3 slots (6–30) as the window widens. Each width remembers its own layout so resizing restores positions automatically.
-- **Six item types**
-  - **Button** — a coloured link tile that opens a URL in a new tab. Optional auto-favicon.
-  - **To-do list** — a checklist with inline add/delete/toggle. In edit mode, drag entries to reorder.
-  - **Notes** — a full Markdown editor with a formatting toolbar (headings, bold, italic, code blocks, tables, callouts, highlights) and a live GFM preview. Export any note as `.md`.
-  - **Folder** — a see-through container whose header is draggable; items that sit within the folder body move along with it.
-  - **Sketch** — a freehand SVG drawing pad with adjustable pen colour and size.
+- **Eight item types**
+  - **Button**: a coloured link tile that opens a URL in a new tab. Optional auto-favicon.
+  - **To-do list**: a checklist. Tick, add and drag to reorder outside edit mode; delete in edit mode. Undo button and Ctrl/Cmd+Z.
+  - **Notes**: a full Markdown editor with a formatting toolbar (headings, bold, italic, code blocks, tables, callouts, highlights) and a live GFM preview. Export any note as `.md`. Undo button and Ctrl/Cmd+Z.
+  - **Folder**: a see-through container whose header is draggable; items that sit within the folder body move along with it.
+  - **Sketch**: a freehand SVG drawing pad with adjustable pen colour and size.
   - **Video**: paste a YouTube link (watch, youtu.be, Shorts or embed, start times kept) and it plays right in the tile.
+  - **Spreadsheet**: a grid with Excel-style formulas (SUM, IF, VLOOKUP and many more) that can read other spreadsheets on any tab as `SheetID!A1`. Copy and paste carry values only. Undo up to 100 steps.
+  - **Flowchart**: a Miro-style canvas. Rectangles, rounded boxes, ellipses and diamonds with text and fill colours, arrows with labels, drag, resize, Ctrl/Cmd+scroll or pinch to zoom, drag the background to pan, fit to view. Undo up to 100 steps.
+- **Text sizes**: each text part of an item (titles, tasks, cells, shape text, arrow labels) can be Small, Medium or Large.
 - **Tabs** — each tab has a completely separate board. Add, rename, colour, reorder (drag in the burger menu) and delete tabs. Move an item between tabs from its edit popup.
 - **Edit mode** — long-press the margin (or any empty slot) to toggle. Drag items, corner-handle resize, and per-item edit/delete popups.
 - **Per-theme colours** — every item and tab stores separate light and dark background colours. Colour picker (hue/saturation plane, hex input, swatch presets) is built into every edit popup.

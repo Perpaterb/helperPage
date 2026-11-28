@@ -40,7 +40,7 @@ Entries start as **Planned** and become **Built** as work lands.
 
 ## US-008 Text size per part of each item
 
-**Built** for the existing item types; spreadsheet and flowchart parts are added with US-009 and US-010.
+**Built** for every item type; spreadsheet parts came with US-009 and flowchart parts with US-010.
 - `src/textSize.ts`: `TextSize` ('s' | 'm' | 'l'), scales Small 0.85, Medium 1, Large 1.25. `textSizeVars(data)` turns the item's optional `textSizes` map into CSS variables (`--ts-title`, `--ts-entries`, `--ts-label`) set on the item's content box. `withTextSize()` drops Medium from the map, so it is never stored.
 - The stylesheet multiplies each part's existing size by its variable with a fallback of 1 (e.g. `calc(14px * var(--ts-title, 1))`), so Medium is pixel-identical to before and the item components didn't need changes.
 - Edit popup: a `TextSizeField` (Small / Medium / Large buttons, `role="group"` named after the part) per text part. Button: Text size. To-do: Title and Task size. Notes, Folder, Sketch, Video: Title size.
@@ -66,11 +66,21 @@ Entries start as **Planned** and become **Built** as work lands.
 
 ## US-010 Flowchart item
 
-**Planned.**
-- New item type `flow` with data `{ title, nodes, edges, viewport }`, rendered with React Flow (`@xyflow/react`, MIT), lazy-loaded.
-- Custom node type draws the four shapes in SVG with editable text; custom edge carries the label.
-- Wheel zoom limited to Ctrl/Cmd+wheel so the page keeps scrolling over a chart.
-- Files (planned): `src/items/FlowItem.tsx` (new), `src/flow/ShapeNode.tsx` (new), `src/flow/LabelEdge.tsx` (new), wiring in `src/components/*`, `src/types.ts`, `src/store.tsx`, `tests/e2e/flow.spec.ts` (new).
+**Built.**
+- New item type `flow` with data `{ title, nodes: [{ id, shape, x, y, w, h, text, color }], edges: [{ id, source, target, sourceHandle?, targetHandle?, label? }], viewport?, textSizes? }`. Our own plain format is stored, not React Flow's, so the library could be swapped without a migration. New flowcharts get a 6 x 7 slot tile.
+- React Flow (`@xyflow/react` 12.12.1, MIT, pinned). 13.0 came out 12 days before this was built and had three patches since, so the mature 12 line was used. `src/items/FlowItem.tsx` is lazy-loaded; React Flow and its CSS are a separate 202 kB / 66 kB gzipped chunk, loaded only when a board has a flowchart.
+- `src/flow/model.ts` (no React Flow import): shape list and sizes, defaults, remove/update helpers (removing a shape removes its arrows), `sideFacing()` and `flowMatches()` for board search.
+- `src/flow/ShapeNode.tsx`: custom node that draws the shape outline in SVG at its real pixel size (so rounded corners don't stretch), text coloured with `textColorFor(fill)`, a textarea for editing, `NodeResizer` while selected, four handles (`t`/`r`/`b`/`l`). `ConnectionMode.Loose` lets any handle start or end an arrow.
+- `src/flow/LabelEdge.tsx`: bezier arrow with an arrow head and an optional label rendered through `EdgeLabelRenderer`, edited in place.
+- `FlowItem` keeps React Flow's own copy of the nodes for smooth dragging and commits finished changes (drag stop, resize end, text, label, colour, connect, delete, add) through `useItemHistory`. Selection is local only. The view is saved on every pan/zoom end but is not an undo step.
+- Arrows: React Flow only connects when dropped near a handle, so `onConnectEnd` finds the shape under the pointer and attaches to its side facing the source shape.
+- Zoom: `zoomOnScroll` off and `preventScrolling` off so a plain wheel scrolls the page; Ctrl+wheel (also what a trackpad pinch sends) is React Flow's pinch zoom. Cmd+wheel on a Mac isn't handled by React Flow in that setup, so a capture-phase wheel listener zooms around the pointer. +/−/Fit buttons await React Flow 12's asynchronous `zoomIn`/`fitView` before saving the view.
+- Keyboard: Delete/Backspace, Ctrl/Cmd+Z, Enter/F2 (edit text) are handled on the canvas only while it has focus and not while typing. React Flow's own document-wide delete key and arrow-key moves are switched off, so a Delete pressed in another item can't remove a shape, and every move is an undo step.
+- Bugs found by the tests while building: React Flow re-applies its `fitView` prop when shapes appear, so adding the first shape zoomed the chart to 150% (now fitted only once, when a never-viewed chart opens); `fitView` is queued, so the view saved straight after Fit was the old one.
+- Undo history fix (`src/history.ts`): grouped commits now carry a kind (`group: 'colour:<ids>'`, `true` for Notes typing) and only merge with the previous commit of the same kind. Before, a colour change within 800ms of a label edit was merged into it, so one undo reverted both.
+- Edit popup: Title, Title size, Shape text size (`--ts-shapes`), Arrow label size (`--ts-labels`), background colour. Board search matches shape text and arrow labels. Add Item popup: "⬡ Flowchart".
+- Tests: `tests/e2e/flow.spec.ts` (11: add and text in all four shapes @smoke, drag and resize with a minimum size, arrows from handles staying attached and attaching to the facing side, labels, colour with readable text, delete by key and button, zoom by Ctrl/Cmd+wheel and buttons with plain wheel left to the page, pan, fit, view saved, search, undo of every kind of change and 50+ steps, edit mode cover, reload and Export/Import), helpers in `tests/e2e/flow-helpers.ts`, three new parts in `tests/e2e/text-size.spec.ts`. `--verify-fails` sabotages: arrows dropped on a shape body are ignored (arrow test goes red), and grouping ignores the kind (undo test goes red).
+- Files: `src/items/FlowItem.tsx`, `src/flow/model.ts`, `src/flow/context.ts`, `src/flow/ShapeNode.tsx`, `src/flow/LabelEdge.tsx` (all new), `src/types.ts`, `src/store.tsx`, `src/history.ts`, `src/components/ItemView.tsx`, `src/components/EditItemModal.tsx`, `src/components/AddItemModal.tsx`, `src/components/Container.tsx`, `src/styles.css`, `package.json`, `package-lock.json`, `scripts/test.sh`, `README.md`, tests above.
 
 ## US-011 Undo in to-do lists and notes
 

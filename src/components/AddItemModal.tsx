@@ -46,6 +46,11 @@ export function AddItemModal({
           Spreadsheet
           <small>Cells and formulas</small>
         </button>
+        <button className="add-item-btn" onClick={() => onPick('flow')}>
+          <div className="add-item-icon">⬡</div>
+          Flowchart
+          <small>Shapes and arrows</small>
+        </button>
       </div>
     </Modal>
   );

@@ -41,7 +41,7 @@ As a user, I want to reorder tasks without accidentally grabbing the whole list,
 - [x] Ticking and adding tasks work outside edit mode, as now
 - [x] A list longer than the tile scrolls inside it (the add box no longer covers the last tasks), and dragging near the list's top or bottom edge scrolls it
 
-## US-008 Text size per part of each item
+## US-008 Text size per part of each item (done)
 
 As a user, I want to make the text in each part of an item smaller or larger.
 
@@ -49,7 +49,7 @@ As a user, I want to make the text in each part of an item smaller or larger.
   Button: label. To-do: title, tasks. Notes: title only (the Markdown sets its own sizes).
   Folder, Sketch, Video: title.
 - [x] Spreadsheet: title, cells
-- [ ] Flowchart: title, shape text, arrow labels (ticked as part of US-010)
+- [x] Flowchart: title, shape text, arrow labels
 - [x] Medium is today's size, so existing boards look exactly the same until a size is changed
 - [x] The choice is saved with the item, survives a reload and is included in Export/Import
 
@@ -74,22 +74,23 @@ As a user, I want a spreadsheet on my board with real formulas that can use numb
 - [x] An Undo button (↶) and Ctrl/Cmd+Z (when not typing in a cell) undo the last change: cell edit, paste, clear, row/column add or remove, column resize. Repeated presses go back at least 50 steps
 - [x] All of this works outside edit mode; in edit mode the grid is covered so the item can be moved and resized
 
-## US-010 Flowchart item
+## US-010 Flowchart item (done, one manual check left)
 
 As a user, I want a Miro-style flowchart on my board.
 
-- [ ] "Flowchart" in the Add Item popup creates an empty canvas with a small shape toolbar
-- [ ] Shapes: rectangle, rounded box, ellipse, diamond; each holds text (double-click to edit)
-- [ ] Shapes can be dragged around the canvas and resized
-- [ ] Drag from a shape's edge handle to another shape to draw an arrow; arrows stay attached when shapes move
-- [ ] Arrows can have a text label (double-click the arrow)
-- [ ] Each shape has a fill colour, picked with the existing colour picker; text colour adjusts for contrast
-- [ ] Select a shape or arrow and press Delete/Backspace (or a toolbar button) to remove it
-- [ ] Ctrl/Cmd+scroll or a trackpad pinch zooms, +/− buttons zoom, dragging the background pans, and a "fit" button shows the whole chart. Plain scrolling still scrolls the page
-- [ ] Board search finds flowcharts by title, shape text and arrow labels
-- [ ] An Undo button (↶) and Ctrl/Cmd+Z (when not typing in a shape or label) undo the last change: add, move, resize, delete, text, colour, arrow. Repeated presses go back at least 50 steps
-- [ ] All of this works outside edit mode; in edit mode the canvas is covered so the item can be moved and resized
-- [ ] Shapes, arrows, labels, colours and the view are saved with the item and included in Export/Import
+- [x] "Flowchart" in the Add Item popup creates an empty canvas with a small shape toolbar
+- [x] Shapes: rectangle, rounded box, ellipse, diamond; each holds text (double-click to edit; Enter saves, Shift+Enter adds a line, Escape cancels)
+- [x] Shapes can be dragged around the canvas and resized (from the handles of a selected shape)
+- [x] Drag from a shape's edge handle to another shape to draw an arrow; arrows stay attached when shapes move. Dropped anywhere on a shape, the arrow attaches to the side facing the shape it came from
+- [x] Arrows can have a text label (double-click the arrow or its label; clearing the text removes the label)
+- [x] Each shape has a fill colour, picked with the existing colour picker; text colour adjusts for contrast
+- [x] Select a shape or arrow and press Delete/Backspace (or a toolbar button) to remove it; removing a shape removes its arrows
+- [x] Ctrl/Cmd+scroll or a trackpad pinch zooms, +/− buttons zoom, dragging the background pans, and a "fit" button shows the whole chart. Plain scrolling still scrolls the page
+- [x] Board search finds flowcharts by title, shape text and arrow labels
+- [x] An Undo button (↶) and Ctrl/Cmd+Z (when not typing in a shape or label) undo the last change: add, move, resize, delete, text, colour, arrow. Repeated presses go back at least 50 steps
+- [x] All of this works outside edit mode; in edit mode the canvas is covered so the item can be moved and resized
+- [x] Shapes, arrows, labels, colours and the view are saved with the item and included in Export/Import
+- [ ] Trackpad pinch and Cmd+scroll on a real Mac **(manual; the tests send the same events a pinch and Cmd+scroll produce, Ctrl+wheel and Meta+wheel, but not from real hardware)**
 
 ## US-011 Undo in to-do lists and notes (done)
 
@@ -101,6 +102,7 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] Ctrl/Cmd+Z works too: in notes while typing, and in a to-do list when it has focus but the add-task box is empty
 - [x] Repeated presses go back at least 50 steps
 - [x] A change made straight after an undo is its own step (found and fixed while building US-009)
+- [x] Quick changes are only merged into one step when they are the same kind of change, e.g. a flowchart colour picked straight after a label edit is its own step (found and fixed while building US-010)
 - [x] The undo history lasts while the page is open (it survives switching tabs) and starts fresh after a reload
 
 ---
