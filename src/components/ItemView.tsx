@@ -7,6 +7,7 @@ import { VideoItem } from '../items/VideoItem';
 import { Item, ButtonData, TodoData, NotesData, FolderData, SketchData, VideoData } from '../types';
 import { useStore } from '../store';
 import { Corner } from '../uiContext';
+import { textSizeVars } from '../textSize';
 
 interface Props {
   item: Item;
@@ -115,7 +116,12 @@ export function ItemView({
       data-item-id={item.id}
       data-slot-w={slotW}
     >
-      <div className={'item-content' + (blocked ? ' blocked' : '')}>{inner}</div>
+      <div
+        className={'item-content' + (blocked ? ' blocked' : '')}
+        style={textSizeVars(item.data as any)}
+      >
+        {inner}
+      </div>
 
       {editMode && !resizeMode && (
         <div className="item-actions">

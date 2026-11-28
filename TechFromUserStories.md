@@ -10,7 +10,7 @@ Entries start as **Planned** and become **Built** as work lands.
 **Built.**
 - Playwright 1.63 (`@playwright/test`, dev dependency) runs inside the `mcr.microsoft.com/playwright:v1.63.0-noble` Docker image. Nothing Node-related runs on the host.
 - `scripts/test.sh` copies the repo (read-only mount) into the container, runs `npm ci`, builds, serves with `vite preview` and runs the suite. Extra args go to `playwright test`.
-- `scripts/test.sh --verify-fails` applies each sabotage in its list (video embed URL, to-do delete shown outside edit mode, undo popping the wrong end) to a throwaway copy, one at a time, and passes only if that story's tests go red. Last run (28 Nov 2026): US-005 3 failed, US-007 1 failed, US-011 5 failed, as expected.
+- `scripts/test.sh --verify-fails` applies each sabotage in its list (video embed URL, to-do delete shown outside edit mode, undo popping the wrong end, text size scales flattened) to a throwaway copy, one at a time, and passes only if that story's tests go red. Last run (28 Nov 2026): US-005 3 failed, US-007 1 failed, US-011 5 failed, US-008 9 failed, as expected.
 - `scripts/smoke.sh --target <url>` runs the `@smoke` tests against any deployed copy.
 - `scripts/story-coverage.mjs` reports which active stories have an E2E test named after them.
 - Tests tagged `@network` talk to YouTube for real and need internet access.
@@ -40,10 +40,13 @@ Entries start as **Planned** and become **Built** as work lands.
 
 ## US-008 Text size per part of each item
 
-**Planned.**
-- Optional `textSizes` map on each item's data, e.g. `{ title: 's', entries: 'l' }`; missing keys mean Medium. Sizes applied as a CSS scale factor (Small 0.85, Medium 1, Large 1.25) so Medium is pixel-identical to today.
-- A shared `TextSizeField` (three-button toggle) in the edit popup, one per text part.
-- Files: `src/types.ts`, `src/textSize.ts` (new), `src/components/EditItemModal.tsx`, every `src/items/*Item.tsx`, `src/styles.css`, `tests/e2e/text-size.spec.ts` (new).
+**Built** for the existing item types; spreadsheet and flowchart parts are added with US-009 and US-010.
+- `src/textSize.ts`: `TextSize` ('s' | 'm' | 'l'), scales Small 0.85, Medium 1, Large 1.25. `textSizeVars(data)` turns the item's optional `textSizes` map into CSS variables (`--ts-title`, `--ts-entries`, `--ts-label`) set on the item's content box. `withTextSize()` drops Medium from the map, so it is never stored.
+- The stylesheet multiplies each part's existing size by its variable with a fallback of 1 (e.g. `calc(14px * var(--ts-title, 1))`), so Medium is pixel-identical to before and the item components didn't need changes.
+- Edit popup: a `TextSizeField` (Small / Medium / Large buttons, `role="group"` named after the part) per text part. Button: Text size. To-do: Title and Task size. Notes, Folder, Sketch, Video: Title size.
+- Export/Import needed no change: `textSizes` lives in item data, which is exported as is.
+- Tests: `tests/e2e/text-size.spec.ts` (every part through Small, Large and back to Medium against the pre-change pixel sizes, one part not affecting another, reload plus a real Export and Import). New `--verify-fails` sabotage flattens the scales and turns all 9 red.
+- Files: `src/textSize.ts` (new), `src/types.ts`, `src/components/ItemView.tsx`, `src/components/EditItemModal.tsx`, `src/styles.css`, `scripts/test.sh`, `tests/e2e/text-size.spec.ts` (new).
 
 ## US-009 Spreadsheet item
 

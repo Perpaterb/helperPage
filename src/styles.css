@@ -509,6 +509,7 @@ body {
 }
 .item-button-text {
   display: block;
+  font-size: calc(1em * var(--ts-label, 1));
 }
 
 /* Folder item */
@@ -551,6 +552,7 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: calc(13px * var(--ts-title, 1));
 }
 .item-folder-body {
   flex: 1;
@@ -586,7 +588,7 @@ body {
 }
 .item-sketch-title {
   font-weight: 600;
-  font-size: 12px;
+  font-size: calc(12px * var(--ts-title, 1));
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -653,7 +655,7 @@ body {
   flex: 1;
   min-width: 0;
   font-weight: 600;
-  font-size: 14px;
+  font-size: calc(14px * var(--ts-title, 1));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -709,6 +711,7 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: calc(13px * var(--ts-entries, 1));
 }
 .todo-del {
   border: 0;
@@ -788,7 +791,7 @@ body {
 }
 .item-notes-title {
   font-weight: 600;
-  font-size: 14px;
+  font-size: calc(14px * var(--ts-title, 1));
 }
 .notes-mode-btn {
   background: var(--bg);
@@ -1347,6 +1350,7 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: calc(13px * var(--ts-title, 1));
 }
 .item-video-open {
   flex-shrink: 0;
@@ -1385,4 +1389,34 @@ body {
 .field-error {
   color: #d64545;
   font-size: 12px;
+}
+
+/* Small / Medium / Large text choice in edit popups */
+.modal-body .text-size-field {
+  flex-direction: row;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.text-size-options {
+  display: inline-flex;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.text-size-options button {
+  border: 0;
+  background: var(--bg);
+  color: var(--fg);
+  padding: 5px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.text-size-options button + button {
+  border-left: 1px solid var(--card-border);
+}
+.text-size-options button[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
 }

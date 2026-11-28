@@ -21,7 +21,8 @@ done
 # the working tree.
 SABOTAGE='src/youtube.ts|s#youtube-nocookie.com/embed/#youtube-nocookie.com/broken/#|US-005
 src/items/TodoItem.tsx|0,/{editMode \&\& (/s//{true \&\& (/|US-007
-src/history.ts|s/const prev = e.past.pop();/const prev = e.past.shift();/|US-011'
+src/history.ts|s/const prev = e.past.pop();/const prev = e.past.shift();/|US-011
+src/textSize.ts|s/{ s: 0.85, m: 1, l: 1.25 }/{ s: 1, m: 1, l: 1 }/|US-008'
 
 COPY='mkdir -p /work && cd /src && tar --exclude=./node_modules --exclude=./dist --exclude=./.git -cf - . | (cd /work && tar xf -) && cd /work'
 

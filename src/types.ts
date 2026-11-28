@@ -1,6 +1,9 @@
+import type { TextSizes } from './textSize';
+
 export type ItemType = 'button' | 'todo' | 'notes' | 'folder' | 'sketch' | 'video';
 
 export interface ButtonData {
+  textSizes?: TextSizes;
   text: string;
   url: string;
   bg?: string;
@@ -14,12 +17,14 @@ export interface TodoEntry {
   done: boolean;
 }
 export interface TodoData {
+  textSizes?: TextSizes;
   title: string;
   entries: TodoEntry[];
   bgLight?: string;
   bgDark?: string;
 }
 export interface NotesData {
+  textSizes?: TextSizes;
   title: string;
   markdown: string;
   bgLight?: string;
@@ -27,6 +32,7 @@ export interface NotesData {
 }
 
 export interface FolderData {
+  textSizes?: TextSizes;
   title: string;
   bgLight?: string;
   bgDark?: string;
@@ -39,6 +45,7 @@ export interface SketchStroke {
 }
 
 export interface SketchData {
+  textSizes?: TextSizes;
   title?: string;
   bgLight?: string;
   bgDark?: string;
@@ -48,6 +55,7 @@ export interface SketchData {
 }
 
 export interface VideoData {
+  textSizes?: TextSizes;
   title: string;
   url: string; // the link as pasted
   videoId: string; // empty until a valid link is set

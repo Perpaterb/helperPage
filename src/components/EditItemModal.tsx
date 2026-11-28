@@ -5,6 +5,7 @@ import { ButtonData, NotesData, TodoData, FolderData, SketchData, VideoData } fr
 import { parseYouTubeUrl } from '../youtube';
 import { resolveBg } from '../colors';
 import { ColorPicker } from './ColorPicker';
+import { TextSize, TextSizes, withTextSize } from '../textSize';
 
 export function EditItemModal({
   itemId,
@@ -47,6 +48,15 @@ export function EditItemModal({
         Each theme has its own colour memory. Switch mode to edit the other.
       </small>
     </div>
+  );
+
+  const sizes = (item.data as { textSizes?: TextSizes }).textSizes;
+  const Size = ({ part, label }: { part: string; label: string }) => (
+    <TextSizeField
+      label={label}
+      value={sizes?.[part] || 'm'}
+      onChange={v => update({ textSizes: withTextSize(sizes, part, v) })}
+    />
   );
 
   const selectAll = (e: React.FocusEvent<HTMLInputElement>) => e.target.select();
@@ -102,6 +112,7 @@ export function EditItemModal({
             />
             Show favicon
           </label>
+          <Size part="label" label="Text size" />
           <ColorField />
         </>
       )}
@@ -117,6 +128,8 @@ export function EditItemModal({
               onKeyDown={closeOnEnter}
             />
           </label>
+          <Size part="title" label="Title size" />
+          <Size part="entries" label="Task size" />
           <ColorField />
         </>
       )}
@@ -132,6 +145,7 @@ export function EditItemModal({
               onKeyDown={closeOnEnter}
             />
           </label>
+          <Size part="title" label="Title size" />
           <label>
             Markdown
             <textarea
@@ -158,6 +172,7 @@ export function EditItemModal({
               onKeyDown={closeOnEnter}
             />
           </label>
+          <Size part="title" label="Title size" />
           <ColorField />
         </>
       )}
@@ -173,6 +188,7 @@ export function EditItemModal({
               onKeyDown={closeOnEnter}
             />
           </label>
+          <Size part="title" label="Title size" />
           <ColorField />
         </>
       )}
@@ -193,6 +209,7 @@ export function EditItemModal({
             onValid={(url, ref) => update({ url, videoId: ref.videoId, start: ref.start })}
             onEnter={onClose}
           />
+          <Size part="title" label="Title size" />
           <ColorField />
         </>
       )}
@@ -262,5 +279,39 @@ function VideoLinkField({
         </small>
       )}
     </label>
+  );
+}
+
+const SIZE_OPTIONS: { value: TextSize; label: string }[] = [
+  { value: 's', label: 'Small' },
+  { value: 'm', label: 'Medium' },
+  { value: 'l', label: 'Large' }
+];
+
+function TextSizeField({
+  label,
+  value,
+  onChange
+}: {
+  label: string;
+  value: TextSize;
+  onChange: (v: TextSize) => void;
+}) {
+  return (
+    <div className="field-block text-size-field" role="group" aria-label={label}>
+      <div className="field-label">{label}</div>
+      <div className="text-size-options">
+        {SIZE_OPTIONS.map(o => (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={value === o.value}
+            onClick={() => onChange(o.value)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

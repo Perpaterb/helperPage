@@ -45,11 +45,12 @@ As a user, I want to reorder tasks without accidentally grabbing the whole list,
 
 As a user, I want to make the text in each part of an item smaller or larger.
 
-- [ ] Each edit popup has a Small / Medium / Large choice for each text part of the item:
+- [x] Each edit popup has a Small / Medium / Large choice for each text part of the item:
   Button: label. To-do: title, tasks. Notes: title only (the Markdown sets its own sizes).
-  Folder, Sketch, Video: title. Spreadsheet: title, cells. Flowchart: title, shape text, arrow labels.
-- [ ] Medium is today's size, so existing boards look exactly the same until a size is changed
-- [ ] The choice is saved with the item, survives a reload and is included in Export/Import
+  Folder, Sketch, Video: title.
+- [ ] Spreadsheet (title, cells) and Flowchart (title, shape text, arrow labels) get the same choice; ticked as part of US-009 and US-010
+- [x] Medium is today's size, so existing boards look exactly the same until a size is changed
+- [x] The choice is saved with the item, survives a reload and is included in Export/Import
 
 ## US-009 Spreadsheet item
 
