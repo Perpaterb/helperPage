@@ -10,7 +10,7 @@ Entries start as **Planned** and become **Built** as work lands.
 **Built.**
 - Playwright 1.63 (`@playwright/test`, dev dependency) runs inside the `mcr.microsoft.com/playwright:v1.63.0-noble` Docker image. Nothing Node-related runs on the host.
 - `scripts/test.sh` copies the repo (read-only mount) into the container, runs `npm ci`, builds, serves with `vite preview` and runs the suite. Extra args go to `playwright test`.
-- `scripts/test.sh --verify-fails` applies each sabotage in its list (video embed URL, to-do delete shown outside edit mode, undo popping the wrong end, text size scales flattened) to a throwaway copy, one at a time, and passes only if that story's tests go red. Last run (28 Nov 2026): US-005 3 failed, US-007 1 failed, US-011 5 failed, US-008 9 failed, as expected.
+- `scripts/test.sh --verify-fails` applies each sabotage in its list (video embed URL, to-do delete shown outside edit mode, undo popping the wrong end, text size scales flattened, pasted text stored as typed, undo settling applied to every change) to a throwaway copy, one at a time, and passes only if that story's tests go red. Last run (28 Nov 2026): every sabotage turned its story red (US-005 3, US-007 1, US-011 6, US-008 11, US-009 1, US-011 regression 1 failed). A sabotage whose pattern matches nothing is reported as broken rather than silently passing.
 - `scripts/smoke.sh --target <url>` runs the `@smoke` tests against any deployed copy.
 - `scripts/story-coverage.mjs` reports which active stories have an E2E test named after them.
 - Tests tagged `@network` talk to YouTube for real and need internet access.
@@ -50,11 +50,19 @@ Entries start as **Planned** and become **Built** as work lands.
 
 ## US-009 Spreadsheet item
 
-**Planned.**
-- New item type `sheet` with data `{ title, sheetId, cols, rows, colWidths, cells: { "A1": "raw text" } }`.
-- Formula evaluation through an MIT-licensed Excel-compatible formula parser (library to be confirmed before adding; HyperFormula ruled out as GPL). A small engine module owns the cross-sheet lookup, dependency order, cycle detection (`#CIRC!`) and sheet-ID renames.
-- The grid is lazy-loaded so the main bundle doesn't grow for boards without spreadsheets.
-- Files (planned): `src/items/SheetItem.tsx` (new), `src/sheet/engine.ts` (new), `src/sheet/refs.ts` (new), `src/components/*` wiring, `src/types.ts`, `src/store.tsx`, `src/components/Container.tsx` (search), `tests/unit/sheet-engine.spec.ts`, `tests/e2e/sheet.spec.ts` (new).
+**Built.**
+- New item type `sheet` with data `{ title, sheetId, rows, cols, colWidths?, cells: { "A1": "what was typed" }, textSizes? }`. New sheets get the next free `SheetN` ID and a 5 x 8 slot tile (room for the 5 x 10 grid).
+- Formula engine: `fast-formula-parser` 1.0.19 (MIT, pinned). `src/sheet/engine.ts` wraps it in a `Workbook` built from every sheet on the board (all tabs), cached per board state so all grids share it. Cells are evaluated lazily and memoised.
+  - The parser can't be re-entered mid-formula, so each formula's references are found first with the library's `DepParser` and evaluated before the formula is parsed. A cell reached again while being evaluated raises `#CIRC!` on every cell in that chain (cross-sheet loops too). A fallback parser one level deeper covers anything the dependency pass misses.
+  - Library gaps found by the unit tests and filled: MIN, MAX and MATCH are stubs in the library, COUNTA and UPPER are missing, TRIM didn't collapse inner spaces. SUM and AVERAGE are replaced because the library's versions silently skip an error cell inside a range; ours pass it on as a value, so `IFERROR` still catches it. WEBSERVICE is disabled (it would make network calls). Errors the parser wraps as `#ERROR!` (unknown function, missing sheet) are unwrapped to their real code.
+  - Values: leading `'` means text (Excel's rule), numbers and TRUE/FALSE are recognised, numbers show at 12 significant digits (so 0.1+0.2 shows 0.3). Formulas whose top-level function is a date (TODAY, DATE, EDATE, ...) show as DD MMM YYYY.
+- `src/sheet/refs.ts` (no engine import, so the store can use it): column names, cell keys, sheet ID rules (letters, numbers, _; not a cell reference or TRUE/FALSE; max 30), unique-ID helper, formula rename (skips "quoted text", matches case-insensitively, handles `'Name'!`), tab separated clipboard parse/serialise, and `pastedRaw()` which stores pasted `=`/`'` text as literal text.
+- Store: `RENAME_SHEET` changes a sheet's ID and rewrites every formula on the board that used the old one. The edit popup saves the ID only when valid and unique, on blur or Enter, so formulas are rewritten once rather than per keystroke.
+- `src/items/SheetItem.tsx` (lazy-loaded; the engine is a separate 307 kB / 91 kB gzipped chunk, loaded only when a board has a spreadsheet): sticky headers, selection by click, shift-click and drag, keyboard (arrows, shift+arrows, Tab, Enter/F2 to edit, typing replaces, Escape cancels, Delete clears), formula bar, column resize handles, +R/-R/+C/-C buttons (at the end), undo button and Ctrl/Cmd+Z via `useItemHistory`. Copy, cut and paste are document-level clipboard event listeners that act only when this grid has focus; copies carry the shown values as tab separated text, pastes grow the sheet if needed.
+- Bugs found by the E2E tests while building: the first key typed opened the editor a render late, so fast typing was lost (fixed with `flushSync` and an explicit focus); Enter in the editor bubbled to the grid and reopened an empty editor that later blanked the cell (editor keys stop propagation, and the grid ignores keys from its children).
+- Board search also matches sheet IDs and cell contents. Text sizes: Title and Cell size (`--ts-cells` scales the cell font and row height).
+- Tests: `tests/unit/sheet-engine.spec.ts` (48: every required function, references, cross-sheet, errors, circular references, a 300-cell chain, rename rules, ID rules, clipboard round trips), `tests/e2e/sheet.spec.ts` (10: add and type, keyboard, cross-tab formulas updating, errors, ID rules and rename, copy/cut/paste values only including Excel-style text, rows/columns/resize, undo 50+ steps, edit mode cover and drag, search), two new cases in `tests/e2e/text-size.spec.ts`. `--verify-fails` sabotage: pasting stores the raw text, which turns the paste test red.
+- Files: `src/sheet/engine.ts`, `src/sheet/refs.ts`, `src/fast-formula-parser.d.ts`, `src/items/SheetItem.tsx` (all new), `src/types.ts`, `src/store.tsx`, `src/components/ItemView.tsx`, `src/components/EditItemModal.tsx`, `src/components/AddItemModal.tsx`, `src/components/Container.tsx`, `src/styles.css`, `package.json`, `package-lock.json`, `scripts/test.sh`, tests above.
 
 ## US-010 Flowchart item
 
@@ -71,6 +79,7 @@ Entries start as **Planned** and become **Built** as work lands.
 - To-do: every change (add, tick, reorder, delete) goes through `commit`. Ctrl/Cmd+Z on the focused list undoes, except while text is being typed into the add box.
 - Notes: both views commit with grouping. In the raw view Ctrl/Cmd+Z is routed to the item history, because the browser's own textarea undo only removed one letter at a time with React's controlled input (found by the tests). In the preview, Ctrl/Cmd+Z is the editor's own undo.
 - The ↶ button sits in the item header and is hidden in edit mode, where the item's own edit/resize buttons occupy that corner.
+- Fix (found while building US-009): changes within 400ms of an undo were dropped from the history for every item, so a quick tick or cell edit after an undo couldn't itself be undone. That rule now only applies to grouped editor changes, which is what it was for. Regression test added.
 - Tests: `tests/e2e/undo.spec.ts` (to-do steps in order, Ctrl+Z rules, 50+ steps, survives tab switch, notes bursts in raw view, notes button in preview, Ctrl+Z in both notes views).
 - Files: `src/history.ts` (new), `src/items/TodoItem.tsx`, `src/items/NotesItem.tsx`, `src/components/ItemView.tsx`, `src/styles.css`, `tests/e2e/undo.spec.ts` (new).
 

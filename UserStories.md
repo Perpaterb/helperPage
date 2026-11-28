@@ -48,29 +48,31 @@ As a user, I want to make the text in each part of an item smaller or larger.
 - [x] Each edit popup has a Small / Medium / Large choice for each text part of the item:
   Button: label. To-do: title, tasks. Notes: title only (the Markdown sets its own sizes).
   Folder, Sketch, Video: title.
-- [ ] Spreadsheet (title, cells) and Flowchart (title, shape text, arrow labels) get the same choice; ticked as part of US-009 and US-010
+- [x] Spreadsheet: title, cells
+- [ ] Flowchart: title, shape text, arrow labels (ticked as part of US-010)
 - [x] Medium is today's size, so existing boards look exactly the same until a size is changed
 - [x] The choice is saved with the item, survives a reload and is included in Export/Import
 
-## US-009 Spreadsheet item
+## US-009 Spreadsheet item (done, one manual check left)
 
 As a user, I want a spreadsheet on my board with real formulas that can use numbers from my other spreadsheets.
 
-- [ ] "Spreadsheet" in the Add Item popup creates a grid (5 columns × 10 rows) with a title
-- [ ] Each spreadsheet has a sheet ID (e.g. `Budget`), set in its edit popup, unique across the whole board (all tabs); a duplicate or invalid ID is refused with a message
-- [ ] Cells hold text, numbers, or formulas starting with `=`
-- [ ] Formulas support cell references (`A1`, `$A$1`), ranges (`A1:B5`), arithmetic, comparison, `&` text joining and nested functions
-- [ ] At least these functions work (each one covered by a test): SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, COUNTIF, SUMIF, IF, IFERROR, AND, OR, NOT, ROUND, ROUNDUP, ROUNDDOWN, ABS, MOD, POWER, SQRT, VLOOKUP, HLOOKUP, INDEX, MATCH, CONCAT, LEFT, RIGHT, MID, LEN, UPPER, LOWER, TRIM, TODAY, DATE, YEAR, MONTH, DAY
-- [ ] Formulas can use other spreadsheets on any tab: `Budget!A1`, `SUM(Budget!B2:B10)`
-- [ ] Changing a cell updates every formula that depends on it, including in other spreadsheets
-- [ ] Errors show in the cell: `#REF!` (missing sheet or cell), `#CIRC!` (circular reference), `#DIV/0!`, `#NAME?` (unknown function), `#VALUE!`
-- [ ] Renaming a sheet ID updates formulas in other spreadsheets that point to it
-- [ ] Copy and paste (Ctrl/Cmd+C, Ctrl/Cmd+V) of a cell range, within a sheet, between sheets or from Excel/Google Sheets, always pastes plain values; formulas are never copied or linked. Pasted text that starts with `=` is kept as text
-- [ ] Add and remove rows and columns; drag a column edge to resize it
-- [ ] Arrow keys, Enter and Tab move between cells; typing starts editing; a formula bar shows the selected cell's formula
-- [ ] Board search finds spreadsheets by title, sheet ID and cell contents
-- [ ] An Undo button (↶) and Ctrl/Cmd+Z (when not typing in a cell) undo the last change: cell edit, paste, clear, row/column add or remove, column resize. Repeated presses go back at least 50 steps
-- [ ] All of this works outside edit mode; in edit mode the grid is covered so the item can be moved and resized
+- [x] "Spreadsheet" in the Add Item popup creates a grid (5 columns × 10 rows) with a title
+- [x] Each spreadsheet has a sheet ID (e.g. `Budget`), set in its edit popup, unique across the whole board (all tabs); a duplicate or invalid ID is refused with a message
+- [x] Cells hold text, numbers, or formulas starting with `=`
+- [x] Formulas support cell references (`A1`, `$A$1`), ranges (`A1:B5`), arithmetic, comparison, `&` text joining and nested functions
+- [x] At least these functions work (each one covered by a test): SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, COUNTIF, SUMIF, IF, IFERROR, AND, OR, NOT, ROUND, ROUNDUP, ROUNDDOWN, ABS, MOD, POWER, SQRT, VLOOKUP, HLOOKUP, INDEX, MATCH, CONCAT, LEFT, RIGHT, MID, LEN, UPPER, LOWER, TRIM, TODAY, DATE, YEAR, MONTH, DAY
+- [x] Formulas can use other spreadsheets on any tab: `Budget!A1`, `SUM(Budget!B2:B10)`
+- [x] Changing a cell updates every formula that depends on it, including in other spreadsheets
+- [x] Errors show in the cell: `#REF!` (missing sheet; a cell past the edge of a sheet reads as empty, like a blank cell), `#CIRC!` (circular reference), `#DIV/0!`, `#NAME?` (unknown function), `#VALUE!`
+- [x] Renaming a sheet ID updates formulas in other spreadsheets that point to it
+- [x] Copy and paste (Ctrl/Cmd+C, Ctrl/Cmd+V) of a cell range, within a sheet, between sheets or from Excel/Google Sheets, always pastes plain values; formulas are never copied or linked. Pasted text that starts with `=` is kept as text. Cut (Ctrl/Cmd+X) works too (tested with the tab separated text Excel and Google Sheets put on the clipboard)
+- [ ] Pasting from a real Excel or Google Sheets window gives the same result **(manual)**
+- [x] Add and remove rows and columns (added and removed at the end of the sheet; inserting in the middle isn't supported); drag a column edge to resize it
+- [x] Arrow keys, Enter and Tab move between cells; typing starts editing; a formula bar shows the selected cell's formula
+- [x] Board search finds spreadsheets by title, sheet ID and cell contents
+- [x] An Undo button (↶) and Ctrl/Cmd+Z (when not typing in a cell) undo the last change: cell edit, paste, clear, row/column add or remove, column resize. Repeated presses go back at least 50 steps
+- [x] All of this works outside edit mode; in edit mode the grid is covered so the item can be moved and resized
 
 ## US-010 Flowchart item
 
@@ -98,6 +100,7 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] Notes undo reverses the last edit, in both the preview and the raw Markdown view; a burst of typing is undone as one step, not one letter at a time
 - [x] Ctrl/Cmd+Z works too: in notes while typing, and in a to-do list when it has focus but the add-task box is empty
 - [x] Repeated presses go back at least 50 steps
+- [x] A change made straight after an undo is its own step (found and fixed while building US-009)
 - [x] The undo history lasts while the page is open (it survives switching tabs) and starts fresh after a reload
 
 ---

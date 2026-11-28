@@ -1,10 +1,14 @@
+import { lazy, Suspense } from 'react';
 import { ButtonItem } from '../items/ButtonItem';
 import { TodoItem } from '../items/TodoItem';
 import { NotesItem } from '../items/NotesItem';
 import { FolderItem } from '../items/FolderItem';
 import { SketchItem } from '../items/SketchItem';
 import { VideoItem } from '../items/VideoItem';
-import { Item, ButtonData, TodoData, NotesData, FolderData, SketchData, VideoData } from '../types';
+import { Item, ButtonData, TodoData, NotesData, FolderData, SketchData, VideoData, SheetData } from '../types';
+
+// The formula engine is large, so it only loads when a board has a spreadsheet.
+const SheetItem = lazy(() => import('../items/SheetItem').then(m => ({ default: m.SheetItem })));
 import { useStore } from '../store';
 import { Corner } from '../uiContext';
 import { textSizeVars } from '../textSize';
@@ -93,6 +97,17 @@ export function ItemView({
     );
   } else if (item.type === 'video') {
     inner = <VideoItem data={item.data as VideoData} fg={fg} />;
+  } else if (item.type === 'sheet') {
+    inner = (
+      <Suspense fallback={<div className="item-sheet-loading">Loading spreadsheet…</div>}>
+        <SheetItem
+          itemId={item.id}
+          data={item.data as SheetData}
+          onChange={d => dispatch({ type: 'UPDATE_ITEM_DATA', id: item.id, data: d })}
+          editMode={editMode || resizeMode}
+        />
+      </Suspense>
+    );
   }
 
   const cls =

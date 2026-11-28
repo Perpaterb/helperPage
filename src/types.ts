@@ -1,6 +1,6 @@
 import type { TextSizes } from './textSize';
 
-export type ItemType = 'button' | 'todo' | 'notes' | 'folder' | 'sketch' | 'video';
+export type ItemType = 'button' | 'todo' | 'notes' | 'folder' | 'sketch' | 'video' | 'sheet';
 
 export interface ButtonData {
   textSizes?: TextSizes;
@@ -64,7 +64,19 @@ export interface VideoData {
   bgDark?: string;
 }
 
-export type ItemData = ButtonData | TodoData | NotesData | FolderData | SketchData | VideoData;
+export interface SheetData {
+  textSizes?: TextSizes;
+  title: string;
+  sheetId: string; // unique across the board, used in formulas as `ID!A1`
+  rows: number;
+  cols: number;
+  colWidths?: number[]; // px per column; missing entries use the default
+  cells: Record<string, string>; // "A1" -> what was typed ("=SUM(...)", "12", "text")
+  bgLight?: string;
+  bgDark?: string;
+}
+
+export type ItemData = ButtonData | TodoData | NotesData | FolderData | SketchData | VideoData | SheetData;
 
 export interface SizePos {
   x: number;

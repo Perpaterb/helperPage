@@ -22,7 +22,9 @@ done
 SABOTAGE='src/youtube.ts|s#youtube-nocookie.com/embed/#youtube-nocookie.com/broken/#|US-005
 src/items/TodoItem.tsx|0,/{editMode \&\& (/s//{true \&\& (/|US-007
 src/history.ts|s/const prev = e.past.pop();/const prev = e.past.shift();/|US-011
-src/textSize.ts|s/{ s: 0.85, m: 1, l: 1.25 }/{ s: 1, m: 1, l: 1 }/|US-008'
+src/textSize.ts|s/{ s: 0.85, m: 1, l: 1.25 }/{ s: 1, m: 1, l: 1 }/|US-008
+src/items/SheetItem.tsx|s/else cells\[k\] = pastedRaw(v);/else cells[k] = v;/|US-009
+src/history.ts|s/const settling = !!opts.group \&\& /const settling = /|US-011: a change made straight after'
 
 COPY='mkdir -p /work && cd /src && tar --exclude=./node_modules --exclude=./dist --exclude=./.git -cf - . | (cd /work && tar xf -) && cd /work'
 
@@ -40,7 +42,7 @@ if [ "$VERIFY" = 1 ]; then
       npx playwright test --grep '$grep_for' --reporter=line" > /tmp/verify-$$.log 2>&1
     rc=$?
     set -e
-    summary=$(grep -E "[0-9]+ (passed|failed)" /tmp/verify-$$.log | tr '\n' ' ')
+    summary=$(grep -E "[0-9]+ (passed|failed)" /tmp/verify-$$.log | tr "\n" " " || true)
     if [ "$rc" -eq 99 ]; then
       echo "verify-fails: BROKEN SABOTAGE for $file (sed matched nothing)"; failed=1
     elif [ "$rc" -ne 0 ]; then

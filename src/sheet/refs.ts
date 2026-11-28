@@ -3,7 +3,7 @@
 
 export const DEFAULT_ROWS = 10;
 export const DEFAULT_COLS = 5;
-export const DEFAULT_COL_WIDTH = 80;
+export const DEFAULT_COL_WIDTH = 72;
 export const MIN_COL_WIDTH = 30;
 
 // 0 -> A, 25 -> Z, 26 -> AA

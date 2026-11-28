@@ -6,7 +6,9 @@ import { cellKey, isFormula, literalText } from './refs';
 // remembered until the board changes.
 
 const { DepParser, FormulaError, FormulaHelpers, Types, MAX_ROW, MAX_COLUMN } = FormulaParser as any;
-type FErr = InstanceType<typeof FormulaError>;
+interface FErr {
+  readonly error: string;
+}
 
 export const CIRC: FErr = new FormulaError('#CIRC!');
 const REF: FErr = FormulaError.REF;

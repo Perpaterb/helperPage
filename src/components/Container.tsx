@@ -283,7 +283,9 @@ export function Container({ slotCount, searchQuery, slotPx }: Props) {
       (data.url || '').toLowerCase().includes(q) ||
       (data.title || '').toLowerCase().includes(q) ||
       (data.markdown || '').toLowerCase().includes(q) ||
-      (data.entries || []).some((e: any) => e.text.toLowerCase().includes(q))
+      (data.entries || []).some((e: any) => e.text.toLowerCase().includes(q)) ||
+      (data.sheetId || '').toLowerCase().includes(q) ||
+      Object.values(data.cells || {}).some((c: any) => String(c).toLowerCase().includes(q))
     );
   };
 
@@ -414,9 +416,12 @@ export function Container({ slotCount, searchQuery, slotPx }: Props) {
       {addingAt && (
         <AddItemModal
           onPick={type => {
-            // Videos default to roughly 16:9 plus the title strip.
+            // Videos default to roughly 16:9 plus the title strip; spreadsheets
+            // get room for the default 5 x 10 grid.
             const avail = type === 'video'
               ? availableSize(addingAt.x, addingAt.y, slotCount, occupied, 4, 5)
+              : type === 'sheet'
+              ? availableSize(addingAt.x, addingAt.y, slotCount, occupied, 5, 8)
               : availableSize(addingAt.x, addingAt.y, slotCount, occupied);
             const size = type === 'button'
               ? { w: Math.min(2, avail.w), h: Math.min(2, avail.h) }

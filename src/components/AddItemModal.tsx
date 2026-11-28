@@ -41,6 +41,11 @@ export function AddItemModal({
           Video
           <small>YouTube link</small>
         </button>
+        <button className="add-item-btn" onClick={() => onPick('sheet')}>
+          <div className="add-item-icon">▦</div>
+          Spreadsheet
+          <small>Cells and formulas</small>
+        </button>
       </div>
     </Modal>
   );

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useReducer } from 'react';
 import { nanoid } from 'nanoid';
-import { AppState, Item, ItemType, Tab, emptyState, SizePos, DEFAULT_TAB_ID } from './types';
+import { AppState, Item, ItemType, Tab, emptyState, SizePos, DEFAULT_TAB_ID, SheetData } from './types';
+import { DEFAULT_COLS, DEFAULT_ROWS, nextSheetId, renameSheetInFormula, sameSheetId } from './sheet/refs';
 
 const STORAGE_KEY = 'helperpage.state.v1';
 
@@ -11,6 +12,7 @@ type Action =
   | { type: 'ADD_ITEM'; id: string; itemType: ItemType; slotCount: number; position: { x: number; y: number }; size: { w: number; h: number } }
   | { type: 'UPDATE_ITEM'; id: string; patch: Partial<Item> }
   | { type: 'UPDATE_ITEM_DATA'; id: string; data: any }
+  | { type: 'RENAME_SHEET'; id: string; sheetId: string }
   | { type: 'DELETE_ITEM'; id: string }
   | { type: 'SET_ITEM_LAYOUT'; id: string; slotCount: number; sp: SizePos }
   | { type: 'MOVE_CHILD'; id: string; toIndex: number }
@@ -39,7 +41,10 @@ function reducer(state: AppState, action: Action): AppState {
         id,
         type: action.itemType,
         parentId: tab,
-        data: defaultData(action.itemType),
+        data:
+          action.itemType === 'sheet'
+            ? { ...defaultData('sheet'), sheetId: nextSheetId(sheetIds(state)) }
+            : defaultData(action.itemType),
         layouts: {
           [action.slotCount]: {
             x: action.position.x,
@@ -67,6 +72,30 @@ function reducer(state: AppState, action: Action): AppState {
       const it = state.items[action.id];
       if (!it) return state;
       return { ...state, items: { ...state.items, [action.id]: { ...it, data: action.data } } };
+    }
+    case 'RENAME_SHEET': {
+      // Changes a spreadsheet's ID and rewrites every formula on the board
+      // that points at the old one.
+      const it = state.items[action.id];
+      if (!it || it.type !== 'sheet') return state;
+      const oldId = (it.data as SheetData).sheetId;
+      if (oldId === action.sheetId) return state;
+      const items = { ...state.items };
+      for (const other of Object.values(state.items)) {
+        if (other.type !== 'sheet') continue;
+        const d = other.data as SheetData;
+        let changed = false;
+        const cells: Record<string, string> = {};
+        for (const [k, raw] of Object.entries(d.cells)) {
+          const next = oldId ? renameSheetInFormula(raw, oldId, action.sheetId) : raw;
+          if (next !== raw) changed = true;
+          cells[k] = next;
+        }
+        if (changed) items[other.id] = { ...other, data: { ...d, cells } };
+      }
+      const self = items[action.id];
+      items[action.id] = { ...self, data: { ...(self.data as SheetData), sheetId: action.sheetId } };
+      return { ...state, items };
     }
     case 'DELETE_ITEM': {
       const it = state.items[action.id];
@@ -301,7 +330,21 @@ function reducer(state: AppState, action: Action): AppState {
   }
 }
 
+export function sheetIds(state: AppState, exceptItem?: string): string[] {
+  return Object.values(state.items)
+    .filter(i => i.type === 'sheet' && i.id !== exceptItem)
+    .map(i => (i.data as SheetData).sheetId)
+    .filter(Boolean);
+}
+
+export function sheetIdTaken(state: AppState, id: string, exceptItem: string): boolean {
+  return sheetIds(state, exceptItem).some(other => sameSheetId(other, id));
+}
+
 function defaultData(t: ItemType): any {
+  if (t === 'sheet') {
+    return { title: 'Spreadsheet', sheetId: 'Sheet1', rows: DEFAULT_ROWS, cols: DEFAULT_COLS, cells: {}, bgLight: '#ffffff', bgDark: '#1f2430' };
+  }
   if (t === 'button') {
     return { text: 'Link', url: 'https://example.com', bgLight: '#4a90e2', bgDark: '#2b5f99', showFavicon: true };
   }

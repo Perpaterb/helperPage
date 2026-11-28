@@ -11,7 +11,10 @@ const PARTS = [
   { type: /^📝\s*Notes/, item: 'notes', label: 'Title size', part: 'title', sel: '.item-notes-title', base: 14 },
   { type: /^📁\s*Folder/, item: 'folder', label: 'Title size', part: 'title', sel: '.item-folder-title', base: 13 },
   { type: /^🎨\s*Sketch/, item: 'sketch', label: 'Title size', part: 'title', sel: '.item-sketch-title', base: 12 },
-  { type: /^▶\s*Video/, item: 'video', label: 'Title size', part: 'title', sel: '.item-video-title', base: 13 }
+  { type: /^▶\s*Video/, item: 'video', label: 'Title size', part: 'title', sel: '.item-video-title', base: 13 },
+  // Spreadsheet sizes are new with US-009; Medium is the size it was built with.
+  { type: /^▦\s*Spreadsheet/, item: 'sheet', label: 'Title size', part: 'title', sel: '.item-sheet-title', base: 14 },
+  { type: /^▦\s*Spreadsheet/, item: 'sheet', label: 'Cell size', part: 'cells', sel: '.item-sheet-grid td', base: 13 }
 ];
 
 const fontPx = (page: Page, sel: string) =>

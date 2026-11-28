@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useStore } from '../store';
+import { useStore, sheetIdTaken } from '../store';
 import { Modal } from './Modal';
-import { ButtonData, NotesData, TodoData, FolderData, SketchData, VideoData } from '../types';
+import { ButtonData, NotesData, TodoData, FolderData, SketchData, VideoData, SheetData } from '../types';
+import { sheetIdProblem } from '../sheet/refs';
 import { parseYouTubeUrl } from '../youtube';
 import { resolveBg } from '../colors';
 import { ColorPicker } from './ColorPicker';
@@ -213,6 +214,32 @@ export function EditItemModal({
           <ColorField />
         </>
       )}
+      {item.type === 'sheet' && (
+        <>
+          <label>
+            Title
+            <input
+              type="text"
+              value={(item.data as SheetData).title}
+              onChange={e => update({ title: e.target.value })}
+              onFocus={selectAll}
+              onKeyDown={closeOnEnter}
+            />
+          </label>
+          <SheetIdField
+            current={(item.data as SheetData).sheetId}
+            problem={id =>
+              sheetIdProblem(id) ||
+              (sheetIdTaken(state, id, itemId) ? `Another spreadsheet is already called ${id}.` : null)
+            }
+            onSave={id => dispatch({ type: 'RENAME_SHEET', id: itemId, sheetId: id })}
+            onEnter={onClose}
+          />
+          <Size part="title" label="Title size" />
+          <Size part="cells" label="Cell size" />
+          <ColorField />
+        </>
+      )}
       {otherTabs.length > 0 && (
         <div className="field-block">
           <div className="field-label">Move to tab</div>
@@ -313,5 +340,54 @@ function TextSizeField({
         ))}
       </div>
     </div>
+  );
+}
+
+// The ID is only saved when it is valid and unique, and only when the field is
+// left (or Enter is pressed), so formulas elsewhere are rewritten once rather
+// than on every keystroke.
+function SheetIdField({
+  current,
+  problem,
+  onSave,
+  onEnter
+}: {
+  current: string;
+  problem: (id: string) => string | null;
+  onSave: (id: string) => void;
+  onEnter: () => void;
+}) {
+  const [draft, setDraft] = useState(current);
+  const trimmed = draft.trim();
+  const error = trimmed === current ? null : problem(trimmed);
+  const save = () => {
+    if (!error && trimmed !== current) onSave(trimmed);
+  };
+  return (
+    <label>
+      <span>
+        Sheet ID, used in formulas on other sheets as <code>{(error ? current : trimmed) || 'Budget'}!A1</code>
+      </span>
+      <input
+        type="text"
+        value={draft}
+        aria-invalid={!!error}
+        spellCheck={false}
+        onChange={e => setDraft(e.target.value)}
+        onBlur={save}
+        onKeyDown={e => {
+          if (e.key === 'Enter' && !error) {
+            e.preventDefault();
+            save();
+            onEnter();
+          }
+        }}
+      />
+      {error && (
+        <small className="field-error" role="alert">
+          {error} The ID stays {current}.
+        </small>
+      )}
+    </label>
   );
 }
