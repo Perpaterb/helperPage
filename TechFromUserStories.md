@@ -28,6 +28,36 @@ Entries start as **Planned** and become **Built** as work lands.
 - Tests: `tests/unit/youtube.spec.ts` (link parsing), `tests/e2e/video.spec.ts` (add, invalid link, fix link, drag in edit mode, real playback).
 - Files: `src/youtube.ts` (new), `src/items/VideoItem.tsx` (new), `src/types.ts`, `src/store.tsx`, `src/layout.ts`, `src/components/ItemView.tsx`, `src/components/AddItemModal.tsx`, `src/components/EditItemModal.tsx`, `src/components/Container.tsx`, `src/styles.css`.
 
+## US-007 To-do: reorder outside edit mode, delete only in edit mode
+
+**Planned.**
+- Replace HTML5 drag-and-drop (no touch support) with pointer-event reordering from the grip, active only outside edit mode.
+- Delete button rendered only in edit mode; a CSS exception lets it receive clicks while the rest of the item content is covered, and it stops pointerdown so it never starts an item move.
+- Files: `src/items/TodoItem.tsx`, `src/styles.css`, `tests/e2e/todo.spec.ts` (new).
+
+## US-008 Text size per part of each item
+
+**Planned.**
+- Optional `textSizes` map on each item's data, e.g. `{ title: 's', entries: 'l' }`; missing keys mean Medium. Sizes applied as a CSS scale factor (Small 0.85, Medium 1, Large 1.25) so Medium is pixel-identical to today.
+- A shared `TextSizeField` (three-button toggle) in the edit popup, one per text part.
+- Files: `src/types.ts`, `src/textSize.ts` (new), `src/components/EditItemModal.tsx`, every `src/items/*Item.tsx`, `src/styles.css`, `tests/e2e/text-size.spec.ts` (new).
+
+## US-009 Spreadsheet item
+
+**Planned.**
+- New item type `sheet` with data `{ title, sheetId, cols, rows, colWidths, cells: { "A1": "raw text" } }`.
+- Formula evaluation through an MIT-licensed Excel-compatible formula parser (library to be confirmed before adding; HyperFormula ruled out as GPL). A small engine module owns the cross-sheet lookup, dependency order, cycle detection (`#CIRC!`) and sheet-ID renames.
+- The grid is lazy-loaded so the main bundle doesn't grow for boards without spreadsheets.
+- Files (planned): `src/items/SheetItem.tsx` (new), `src/sheet/engine.ts` (new), `src/sheet/refs.ts` (new), `src/components/*` wiring, `src/types.ts`, `src/store.tsx`, `src/components/Container.tsx` (search), `tests/unit/sheet-engine.spec.ts`, `tests/e2e/sheet.spec.ts` (new).
+
+## US-010 Flowchart item
+
+**Planned.**
+- New item type `flow` with data `{ title, nodes, edges, viewport }`, rendered with React Flow (`@xyflow/react`, MIT), lazy-loaded.
+- Custom node type draws the four shapes in SVG with editable text; custom edge carries the label.
+- Wheel zoom limited to Ctrl/Cmd+wheel so the page keeps scrolling over a chart.
+- Files (planned): `src/items/FlowItem.tsx` (new), `src/flow/ShapeNode.tsx` (new), `src/flow/LabelEdge.tsx` (new), wiring in `src/components/*`, `src/types.ts`, `src/store.tsx`, `tests/e2e/flow.spec.ts` (new).
+
 # Backlog (not started)
 
 ## US-001 Sign in with Google

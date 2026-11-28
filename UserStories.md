@@ -9,6 +9,16 @@ E2E tests are named after their story (`test('US-005: ...')`).
 
 ---
 
+## Design rule: edit mode moves, normal mode uses
+
+- **Edit mode** is for arranging the board: moving, resizing, recolouring and deleting whole items. Item contents are covered so a drag anywhere on an item moves it.
+- **Outside edit mode** is for using each item: drawing on a sketch, typing in a spreadsheet, editing a flowchart, reordering and ticking to-dos, playing a video.
+- **Exception:** to-do tasks can only be deleted in edit mode.
+
+Every new item type follows this rule. The sketch item is the reference example.
+
+---
+
 ## US-005 YouTube video item (done)
 
 As a user, I want a YouTube video on my board that I can play in place.
@@ -19,6 +29,61 @@ As a user, I want a YouTube video on my board that I can play in place.
 - [x] Outside edit mode the video plays inside the tile
 - [x] In edit mode a cover sits over the video so dragging and resizing work
 - [x] An "Open on YouTube" link is always shown on the tile, so a video whose owner blocks embedding can still be watched
+
+## US-007 To-do: reorder outside edit mode, delete only in edit mode
+
+As a user, I want to reorder tasks without accidentally grabbing the whole list, and not delete tasks by accident.
+
+- [ ] Outside edit mode, each task has a drag handle (⠿); dragging it reorders the list, with mouse and touch
+- [ ] Outside edit mode there are no delete buttons
+- [ ] In edit mode each task shows a delete (×) button that works with one click and doesn't start a move of the item
+- [ ] In edit mode tasks can't be reordered; dragging anywhere else on the list moves the whole to-do item
+- [ ] Ticking and adding tasks work outside edit mode, as now
+
+## US-008 Text size per part of each item
+
+As a user, I want to make the text in each part of an item smaller or larger.
+
+- [ ] Each edit popup has a Small / Medium / Large choice for each text part of the item:
+  Button: label. To-do: title, tasks. Notes: title only (the Markdown sets its own sizes).
+  Folder, Sketch, Video: title. Spreadsheet: title, cells. Flowchart: title, shape text, arrow labels.
+- [ ] Medium is today's size, so existing boards look exactly the same until a size is changed
+- [ ] The choice is saved with the item, survives a reload and is included in Export/Import
+
+## US-009 Spreadsheet item
+
+As a user, I want a spreadsheet on my board with real formulas that can use numbers from my other spreadsheets.
+
+- [ ] "Spreadsheet" in the Add Item popup creates a grid (5 columns × 10 rows) with a title
+- [ ] Each spreadsheet has a sheet ID (e.g. `Budget`), set in its edit popup, unique across the whole board (all tabs); a duplicate or invalid ID is refused with a message
+- [ ] Cells hold text, numbers, or formulas starting with `=`
+- [ ] Formulas support cell references (`A1`, `$A$1`), ranges (`A1:B5`), arithmetic, comparison, `&` text joining and nested functions
+- [ ] At least these functions work (each one covered by a test): SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, COUNTIF, SUMIF, IF, IFERROR, AND, OR, NOT, ROUND, ROUNDUP, ROUNDDOWN, ABS, MOD, POWER, SQRT, VLOOKUP, HLOOKUP, INDEX, MATCH, CONCAT, LEFT, RIGHT, MID, LEN, UPPER, LOWER, TRIM, TODAY, DATE, YEAR, MONTH, DAY
+- [ ] Formulas can use other spreadsheets on any tab: `Budget!A1`, `SUM(Budget!B2:B10)`
+- [ ] Changing a cell updates every formula that depends on it, including in other spreadsheets
+- [ ] Errors show in the cell: `#REF!` (missing sheet or cell), `#CIRC!` (circular reference), `#DIV/0!`, `#NAME?` (unknown function), `#VALUE!`
+- [ ] Renaming a sheet ID updates formulas in other spreadsheets that point to it
+- [ ] Copy and paste (Ctrl/Cmd+C, Ctrl/Cmd+V) of a cell range, within a sheet, between sheets or from Excel/Google Sheets, always pastes plain values; formulas are never copied or linked. Pasted text that starts with `=` is kept as text
+- [ ] Add and remove rows and columns; drag a column edge to resize it
+- [ ] Arrow keys, Enter and Tab move between cells; typing starts editing; a formula bar shows the selected cell's formula
+- [ ] Board search finds spreadsheets by title, sheet ID and cell contents
+- [ ] All of this works outside edit mode; in edit mode the grid is covered so the item can be moved and resized
+
+## US-010 Flowchart item
+
+As a user, I want a Miro-style flowchart on my board.
+
+- [ ] "Flowchart" in the Add Item popup creates an empty canvas with a small shape toolbar
+- [ ] Shapes: rectangle, rounded box, ellipse, diamond; each holds text (double-click to edit)
+- [ ] Shapes can be dragged around the canvas and resized
+- [ ] Drag from a shape's edge handle to another shape to draw an arrow; arrows stay attached when shapes move
+- [ ] Arrows can have a text label (double-click the arrow)
+- [ ] Each shape has a fill colour, picked with the existing colour picker; text colour adjusts for contrast
+- [ ] Select a shape or arrow and press Delete/Backspace (or a toolbar button) to remove it
+- [ ] Ctrl/Cmd+scroll or a trackpad pinch zooms, +/− buttons zoom, dragging the background pans, and a "fit" button shows the whole chart. Plain scrolling still scrolls the page
+- [ ] Board search finds flowcharts by title, shape text and arrow labels
+- [ ] All of this works outside edit mode; in edit mode the canvas is covered so the item can be moved and resized
+- [ ] Shapes, arrows, labels, colours and the view are saved with the item and included in Export/Import
 
 ---
 
