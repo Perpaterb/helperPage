@@ -26,7 +26,12 @@ src/textSize.ts|s/{ s: 0.85, m: 1, l: 1.25 }/{ s: 1, m: 1, l: 1 }/|US-008
 src/items/SheetItem.tsx|s/else cells\[k\] = pastedRaw(v);/else cells[k] = v;/|US-009
 src/history.ts|s/const settling = !!opts.group \&\& /const settling = /|US-011: a change made straight after
 src/items/FlowItem.tsx|s/closest(.\.react-flow__node.)/closest(String.name)/|US-010: dragging from a handle
-src/history.ts|s/!!kind \&\& kind === e.lastGroup \&\& /!!kind \&\& /|US-010: undo'
+src/history.ts|s/!!kind \&\& kind === e.lastGroup \&\& /!!kind \&\& /|US-010: undo
+src/todo/due.ts|s/now >= at;/now >= at + 864e5;/|US-012: a task turns red
+src/todo/due.ts|s/return new Date(y, m, 0).getDate();/return 31;/|US-012: the date picker
+src/todo/reminders.ts|s/const mine = keys.filter(k => !(k in fired));/const mine = keys;/|US-013: with two browser tabs
+src/todo/ReminderCenter.tsx|s/missed: now - r.at > MISSED_MS/missed: now - r.at > MISSED_MS * 1e9/|US-013: reminders that came due while
+src/todo/ReminderCenter.tsx|s/if (document.visibilityState === .visible.) return;//|US-013: once allowed'
 
 COPY='mkdir -p /work && cd /src && tar --exclude=./node_modules --exclude=./dist --exclude=./.git -cf - . | (cd /work && tar xf -) && cd /work'
 

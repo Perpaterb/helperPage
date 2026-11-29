@@ -91,3 +91,14 @@ export function useItemHistory<T>(itemId: string, data: T, onChange: (d: T) => v
 export function isUndoKey(e: React.KeyboardEvent | KeyboardEvent) {
   return (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z';
 }
+
+// Records an undo step for an item changed from outside it (e.g. Mark done in
+// the reminder popup), so the item's own Undo button reverses it.
+export function recordStep(itemId: string, prev: unknown) {
+  const e = entryFor(itemId);
+  e.past.push(prev);
+  if (e.past.length > MAX_STEPS) e.past.shift();
+  e.lastPush = Date.now();
+  e.lastGroup = null;
+  notify(itemId);
+}

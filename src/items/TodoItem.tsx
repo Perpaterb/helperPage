@@ -1,10 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { nanoid } from 'nanoid';
-import { TodoData } from '../types';
+import { TodoData, TodoEntry } from '../types';
 import { useItemHistory, isUndoKey } from '../history';
+import { formatDue, isOverdue, overdueAt } from '../todo/due';
+import { TaskEditModal } from '../todo/TaskEditModal';
 
 // Outside edit mode: tick, add and reorder (drag the ⠿ handle).
 // In edit mode: the item itself moves, and tasks can only be deleted.
+// The ✎ button (outside edit mode) sets a task's text, due date and reminders.
 export function TodoItem({
   itemId,
   data,
@@ -23,6 +26,8 @@ export function TodoItem({
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const listRef = useRef<HTMLDivElement | null>(null);
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const now = useOverdueClock(data.entries);
 
   const add = () => {
     const text = draft.trim();
@@ -36,6 +41,11 @@ export function TodoItem({
       entries: data.entries.map(e => (e.id === id ? { ...e, done: !e.done } : e))
     });
   };
+  const saveEntry = (next: TodoEntry) => {
+    commit({ ...data, entries: data.entries.map(e => (e.id === next.id ? next : e)) });
+    setEditing(null);
+  };
+  const editingEntry = !editMode && data.entries.find(e => e.id === editing);
   const del = (id: string) => {
     commit({ ...data, entries: data.entries.filter(e => e.id !== id) });
   };
@@ -133,6 +143,7 @@ export function TodoItem({
             className={
               'todo-row' +
               (e.done ? ' done' : '') +
+              (isOverdue(e, now) ? ' overdue' : '') +
               (drag?.from === idx ? ' dragging' : '') +
               dropLine(idx)
             }
@@ -153,7 +164,33 @@ export function TodoItem({
               disabled={editMode}
               onChange={() => toggle(e.id)}
             />
-            <span className="todo-text">{e.text}</span>
+            <span className="todo-main">
+              <span className="todo-text">{e.text}</span>
+              {e.due && (
+                <span className="todo-due">
+                  {e.reminders?.length ? '⏰ ' : ''}
+                  {formatDue(e.due)}
+                </span>
+              )}
+            </span>
+            {!editMode && (
+              <button
+                className="todo-edit"
+                onClick={() => setEditing(e.id)}
+                title="Edit task, due date and reminders"
+                aria-label={`Edit ${e.text}`}
+              >
+                <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            )}
             {editMode && (
               <button
                 className="todo-del"
@@ -186,6 +223,30 @@ export function TodoItem({
         />
         <button type="submit">+</button>
       </form>
+      {editingEntry && (
+        <TaskEditModal entry={editingEntry} onSave={saveEntry} onClose={() => setEditing(null)} />
+      )}
     </div>
   );
+}
+
+// The current time, with a re-render the moment the next task in the list
+// becomes overdue, so it turns red without a reload.
+function useOverdueClock(entries: TodoEntry[]) {
+  const [tick, setTick] = useState(0);
+  const now = Date.now();
+  useEffect(() => {
+    const t0 = Date.now();
+    const next = Math.min(
+      ...entries
+        .filter(e => !e.done)
+        .map(e => overdueAt(e.due))
+        .filter((t): t is number => t != null && t > t0)
+    );
+    if (!isFinite(next)) return;
+    // Capped, so a long wait (or a computer waking from sleep) re-checks.
+    const t = window.setTimeout(() => setTick(n => n + 1), Math.min(next - t0 + 1, 60_000));
+    return () => window.clearTimeout(t);
+  }, [entries, tick]);
+  return now;
 }

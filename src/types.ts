@@ -11,10 +11,16 @@ export interface ButtonData {
   bgDark?: string;
   showFavicon?: boolean;
 }
+export interface TodoReminder {
+  id: string;
+  before: number; // minutes before the due time
+}
 export interface TodoEntry {
   id: string;
   text: string;
   done: boolean;
+  due?: string; // local time: 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:mm'
+  reminders?: TodoReminder[];
 }
 export interface TodoData {
   textSizes?: TextSizes;

@@ -5,6 +5,7 @@ import { BurgerMenu } from './components/BurgerMenu';
 import { Container } from './components/Container';
 import { slotsForWidth, effectiveSlotPx, isMobileDevice } from './layout';
 import { resolveBg, textColorFor } from './colors';
+import { ReminderCenter } from './todo/ReminderCenter';
 
 const LONG_PRESS_MS = 500;
 
@@ -221,6 +222,7 @@ function AppShell() {
           <Container slotCount={slotCount} searchQuery={query} slotPx={slotPx} />
         </div>
       </div>
+      <ReminderCenter />
     </div>
   );
 }

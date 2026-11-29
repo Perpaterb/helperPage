@@ -105,6 +105,36 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] Quick changes are only merged into one step when they are the same kind of change, e.g. a flowchart colour picked straight after a label edit is its own step (found and fixed while building US-010)
 - [x] The undo history lasts while the page is open (it survives switching tabs) and starts fresh after a reload
 
+## US-012 To-do due dates (done)
+
+*As a user, I want to give a task a due date so I can see what's overdue.*
+
+- [x] Outside edit mode each task has an edit button (✎) that opens a popup for that task; in edit mode it's hidden (design rule)
+- [x] The popup can change the task's text, set or clear a due date, and add an optional time
+- [x] The date picker has Day, Month (by name) and Year fields, built by hand so it never shows US format whatever the browser's language
+- [x] A task with a due date shows it under the text, e.g. `28 Jun 2026` or `28 Jun 2026, 14:30`
+- [x] A task past its due date and not done turns red; with no time set, it's overdue from the start of the next day
+- [x] It turns red the moment it becomes overdue, without a reload; ticking it done removes the red
+- [x] Changes to due dates and reminders are undo steps (as in US-011)
+- [x] Due dates and reminders are saved with the item and included in Export and Import
+
+## US-013 To-do reminders (done, one manual check left)
+
+*As a user, I want reminders before a task is due so I don't miss it.*
+
+- [x] The edit popup has a reminder list: add as many as you like, remove any
+- [x] Ready-made choices: at the due time, 5 min, 15 min, 30 min, 1 hour, 1 day, 1 week before
+- [x] A custom choice: a number plus minutes, hours, days or weeks before
+- [x] Reminders need a due date; without one the reminder section explains that and is disabled. For a due date with no time, reminders count back from 09:00 on that day
+- [x] When a reminder comes due, a popup shows the task, its list and its board tab, with Mark done and Dismiss; several due at once share one popup, one row per task
+- [x] Each reminder goes off once: not again after a reload, and not in a second browser tab that has HelperPage open
+- [x] Reminders for tasks already done don't go off
+- [x] Reminders that came due while the page was closed show on the next open, marked "missed"
+- [x] Changing a task's due date resets its reminders, so they go off again relative to the new date
+- [x] If you allow it (a button in the edit popup), a reminder also shows a system notification when the HelperPage tab isn't in view
+- [ ] The system notification actually appears on Windows and macOS **(manual: the tests check the app asks the browser to show it, not the operating system's pop-up)**
+- [x] Reminders only go off while HelperPage is open in a browser tab (no server); this limit is stated in the edit popup
+
 ---
 
 # Backlog

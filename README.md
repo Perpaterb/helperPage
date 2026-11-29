@@ -9,7 +9,7 @@ Live at: **https://perpaterb.github.io/helperPage/**
 - **Slot-based grid** — items snap to a responsive grid that grows in groups of 3 slots (6–30) as the window widens. Each width remembers its own layout so resizing restores positions automatically.
 - **Eight item types**
   - **Button**: a coloured link tile that opens a URL in a new tab. Optional auto-favicon.
-  - **To-do list**: a checklist. Tick, add and drag to reorder outside edit mode; delete in edit mode. Undo button and Ctrl/Cmd+Z.
+  - **To-do list**: a checklist. Tick, add and drag to reorder outside edit mode; delete in edit mode. Undo button and Ctrl/Cmd+Z. The ✎ on a task sets a due date (overdue tasks turn red) and any number of reminders, which pop up (and, if allowed, show a system notification) while HelperPage is open in a tab.
   - **Notes**: a full Markdown editor with a formatting toolbar (headings, bold, italic, code blocks, tables, callouts, highlights) and a live GFM preview. Export any note as `.md`. Undo button and Ctrl/Cmd+Z.
   - **Folder**: a see-through container whose header is draggable; items that sit within the folder body move along with it.
   - **Sketch**: a freehand SVG drawing pad with adjustable pen colour and size.

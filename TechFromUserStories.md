@@ -10,7 +10,7 @@ Entries start as **Planned** and become **Built** as work lands.
 **Built.**
 - Playwright 1.63 (`@playwright/test`, dev dependency) runs inside the `mcr.microsoft.com/playwright:v1.63.0-noble` Docker image. Nothing Node-related runs on the host.
 - `scripts/test.sh` copies the repo (read-only mount) into the container, runs `npm ci`, builds, serves with `vite preview` and runs the suite. Extra args go to `playwright test`.
-- `scripts/test.sh --verify-fails` applies each sabotage in its list (video embed URL, to-do delete shown outside edit mode, undo popping the wrong end, text size scales flattened, pasted text stored as typed, undo settling applied to every change) to a throwaway copy, one at a time, and passes only if that story's tests go red. Last run (28 Nov 2026): every sabotage turned its story red (US-005 3, US-007 1, US-011 6, US-008 11, US-009 1, US-011 regression 1 failed). A sabotage whose pattern matches nothing is reported as broken rather than silently passing.
+- `scripts/test.sh --verify-fails` applies each sabotage in its list (video embed URL, to-do delete shown outside edit mode, undo popping the wrong end, text size scales flattened, pasted text stored as typed, undo settling applied to every change) to a throwaway copy, one at a time, and passes only if that story's tests go red. Last run (29 Nov 2026): all 13 sabotages turned their story red, including US-012 (overdue shifted a day, every month 31 days), US-013 (fired record ignored across tabs, missed never flagged, notification sent while in view). A sabotage whose pattern matches nothing is reported as broken rather than silently passing.
 - `scripts/smoke.sh --target <url>` runs the `@smoke` tests against any deployed copy.
 - `scripts/story-coverage.mjs` reports which active stories have an E2E test named after them.
 - Tests tagged `@network` talk to YouTube for real and need internet access.
@@ -92,6 +92,27 @@ Entries start as **Planned** and become **Built** as work lands.
 - Fix (found while building US-009): changes within 400ms of an undo were dropped from the history for every item, so a quick tick or cell edit after an undo couldn't itself be undone. That rule now only applies to grouped editor changes, which is what it was for. Regression test added.
 - Tests: `tests/e2e/undo.spec.ts` (to-do steps in order, Ctrl+Z rules, 50+ steps, survives tab switch, notes bursts in raw view, notes button in preview, Ctrl+Z in both notes views).
 - Files: `src/history.ts` (new), `src/items/TodoItem.tsx`, `src/items/NotesItem.tsx`, `src/components/ItemView.tsx`, `src/styles.css`, `tests/e2e/undo.spec.ts` (new).
+
+## US-012 To-do due dates
+
+**Built.**
+- `TodoEntry` gains `due?: string` (`YYYY-MM-DD` or `YYYY-MM-DDTHH:mm`, local time, so a task due at 9am stays 9am) and `reminders?: { id, before }[]` (minutes before the due time).
+- `src/todo/due.ts`: parsing, `formatDue` (DD MMM YYYY, with `, HH:mm` when timed), `overdueAt` (the due time, or midnight after a date-only due), `reminderAt` (counting back from the due time, or 09:00 for a date-only due), `describeBefore` ("90 minutes before", "2 weeks before").
+- `src/todo/TaskEditModal.tsx`: per-task popup with text, a Day / Month / Year picker built from selects (the day list follows the month length and a day past the end is pulled back, e.g. 31 Mar to Feb gives 28 Feb), an optional Hour / Minute time in 5 minute steps, and the reminder list. It keeps a draft, so Save is one undo step and Cancel or Escape changes nothing. Keys inside the popup don't reach the list, so Ctrl+Z there isn't a list undo.
+- `TodoItem.tsx`: ✎ button per task outside edit mode, the due date under the text (⏰ when it has reminders), and an `overdue` class. `useOverdueClock` re-renders at the next moment a task becomes overdue (re-checking at least every minute). The edit button is a small SVG pencil (the ✎ character rendered faint and unclear).
+- `styles.css`: `--overdue` token (red, lighter in dark mode), task popup, reminder list and popup styles.
+- Tests: `tests/e2e/todo-due.spec.ts` (edit text and due date, US locale picker and month clamp, overdue on a fake clock with no reload, undo, reload plus Export and Import), helpers in `tests/e2e/todo-due-helpers.ts`. The specs run with `timezoneId: 'UTC'` and Playwright's fake clock.
+- Files: `src/types.ts`, `src/todo/due.ts` (new), `src/todo/TaskEditModal.tsx` (new), `src/items/TodoItem.tsx`, `src/styles.css`, `tests/e2e/todo-due.spec.ts` (new), `tests/e2e/todo-due-helpers.ts` (new), `scripts/test.sh`.
+
+## US-013 To-do reminders
+
+**Built.**
+- `src/todo/reminders.ts`: `collectReminders` lists every reminder on the board (all tabs). A reminder's key is item, task, reminder and due date, so a moved due date makes a fresh reminder. Fired keys live in localStorage (`helperpage.reminders.v1`, outside the board, so they're not undo steps and not exported); `claim` reads and writes them under a Web Lock, so two tabs checking at once can't both show one. Keys for reminders gone from the board are dropped after 30 days.
+- `src/todo/ReminderCenter.tsx`: mounted once in `App.tsx`. A timer set to the next reminder (re-checking at least every minute, and on focus or visibility change) claims due reminders for tasks not done and shows them in one popup with Mark done and Dismiss; closing the popup dismisses the rest. A reminder more than two minutes late when first seen is marked Missed. Several reminders of one task show as one row (the latest), found from the screenshots: a task with a missed "1 day before" and a current "15 minutes before" was listed twice with nothing to tell the rows apart. Rows leave the popup if the task is ticked, deleted or given another due date. When notification permission is granted and the page isn't visible, a system `Notification` is shown as well.
+- `history.ts`: `recordStep(itemId, prev)` records an undo step from outside the item, so Mark done in the popup can be undone with the list's Undo.
+- The edit popup has an "Allow system notifications" button (or says they're on, blocked or unsupported) and says reminders only go off while HelperPage is open.
+- Tests: `tests/e2e/todo-reminders.spec.ts` (presets, custom, duplicates, disabled without a due date; fires once, not after a reload, Mark done and undo; shared popup and done tasks quiet; missed after the page was closed; the 09:00 rule and a moved due date; two tabs in one browser; system notification only when hidden, with `Notification` and `visibilityState` replaced at the browser boundary).
+- Files: `src/todo/reminders.ts` (new), `src/todo/ReminderCenter.tsx` (new), `src/App.tsx`, `src/history.ts`, `src/todo/TaskEditModal.tsx`, `src/styles.css`, `tests/e2e/todo-reminders.spec.ts` (new), `scripts/test.sh`.
 
 # Backlog (not started)
 

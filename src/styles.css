@@ -8,6 +8,7 @@
   --shadow-strong: 0 4px 16px rgba(0, 0, 0, 0.15);
   --accent: #4a90e2;
   --danger: #dc2626;
+  --overdue: #dc2626;
   --slot-size: 40px;
   --slot-gap: 4px;
   --edge-line: 8px;
@@ -22,6 +23,7 @@
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.4);
   --shadow-strong: 0 4px 18px rgba(0, 0, 0, 0.6);
   --accent: #6aa6f0;
+  --overdue: #f87171;
 }
 
 * {
@@ -705,8 +707,40 @@ body {
   text-decoration: line-through;
   color: var(--muted);
 }
-.todo-text {
+.todo-main {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.todo-due {
+  font-size: calc(11px * var(--ts-entries, 1));
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.todo-row.overdue .todo-text,
+.todo-row.overdue .todo-due {
+  color: var(--overdue);
+}
+.todo-row.overdue .todo-due {
+  font-weight: 600;
+}
+.todo-edit {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 2px;
+  display: inline-flex;
+  opacity: 0.6;
+}
+.todo-row:hover .todo-edit,
+.todo-edit:focus-visible {
+  opacity: 1;
+}
+.todo-text {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1813,4 +1847,123 @@ body {
   color: inherit;
   font: inherit;
   padding: 0;
+}
+
+/* To-do task popup: due date and reminders */
+.task-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.due-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.modal-body select,
+.modal-body input[type='number'] {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--card-border);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 14px;
+}
+.modal-body .reminder-amount {
+  width: 80px;
+}
+.small-btn {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--card-border);
+  background: var(--bg);
+  color: var(--fg);
+  cursor: pointer;
+  font-size: 13px;
+}
+.small-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.modal-footer button.primary,
+.reminder-popup-actions button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.modal-footer button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.reminders-field.disabled .reminder-list {
+  opacity: 0.5;
+}
+.reminder-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.reminder-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  font-size: 14px;
+}
+.reminder-popup {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.reminder-popup-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--card-border);
+}
+.reminder-popup-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.reminder-popup-text {
+  flex: 1;
+  min-width: 180px;
+}
+.reminder-popup-text .muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+.reminder-missed {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.reminder-popup-actions {
+  display: flex;
+  gap: 6px;
+}
+.reminder-popup-actions button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--card-border);
+  background: var(--bg);
+  color: var(--fg);
+  cursor: pointer;
 }
