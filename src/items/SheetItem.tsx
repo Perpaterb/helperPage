@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { SheetData } from '../types';
 import { useStore } from '../store';
@@ -14,6 +14,8 @@ import {
   DEFAULT_COL_WIDTH,
   MIN_COL_WIDTH
 } from '../sheet/refs';
+import { FUNCTIONS, FnInfo, activeArg, findFunction, suggest, syntax } from '../sheet/functions';
+import { formulaContext } from '../sheet/formulaContext';
 
 interface Pos {
   r: number;
@@ -44,12 +46,36 @@ export function SheetItem({
   const [anchor, setAnchor] = useState<Pos>({ r: 0, c: 0 });
   const [editing, setEditingState] = useState<Editing | null>(null);
   const [resize, setResize] = useState<{ col: number; w: number } | null>(null);
+  // Formula helper (US-014): caret in the active editor, highlighted
+  // suggestion, a suggestion list closed with Escape, the fx list, and the
+  // reference being placed by clicking cells.
+  const [caret, setCaret] = useState(0);
+  const [pick, setPick] = useState(0);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const [fxOpen, setFxOpenState] = useState(false);
+  const [fxQuery, setFxQuery] = useState('');
+  const fxOpenRef = useRef(false);
+  const setFxOpen = (v: boolean) => {
+    fxOpenRef.current = v;
+    setFxOpenState(v);
+    if (v) setFxQuery('');
+  };
+  const [pointRange, setPointRange] = useState<{ r1: number; r2: number; c1: number; c2: number } | null>(null);
+  const pointRef = useRef<{ start: number; end: number } | null>(null);
+  const pointingRef = useRef(false);
+  const pendingCaret = useRef<number | null>(null);
+  const barRef = useRef<HTMLInputElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const editingRef = useRef<Editing | null>(null);
   const setEditing = (e: Editing | null) => {
     editingRef.current = e;
     setEditingState(e);
+    if (!e) {
+      pointRef.current = null;
+      setPointRange(null);
+      setDismissed(null);
+    }
   };
   // Latest values for the document-level copy/paste listeners.
   const live = useRef({ data, cursor, anchor, commit });
@@ -124,6 +150,127 @@ export function SheetItem({
     if (from === 'cell') cellInputRef.current?.focus();
   };
 
+  const activeInput = () =>
+    editingRef.current?.from === 'bar' ? barRef.current : cellInputRef.current;
+
+  // Replace the editor's text and put the caret at `at` once it has rendered.
+  const setText = (text: string, at: number) => {
+    const ed = editingRef.current;
+    if (!ed) return;
+    pendingCaret.current = at;
+    setCaret(at);
+    setEditing({ ...ed, text });
+  };
+  useLayoutEffect(() => {
+    const at = pendingCaret.current;
+    if (at == null) return;
+    pendingCaret.current = null;
+    const el = activeInput();
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(at, at);
+  });
+
+  const ctx = editing ? formulaContext(editing.text, caret) : null;
+  const wordKey = ctx?.word ? `${ctx.word.start}:${ctx.word.text}` : null;
+  const suggestions = ctx?.word && wordKey !== dismissed ? suggest(ctx.word.text) : [];
+  const hintFn = ctx?.call ? findFunction(ctx.call.name) : undefined;
+  useEffect(() => setPick(0), [wordKey]);
+
+  // Typed text: the reference being placed by clicking is finished.
+  const onEditorChange = (text: string, at: number | null) => {
+    pointRef.current = null;
+    setPointRange(null);
+    setCaret(at ?? text.length);
+    const ed = editingRef.current;
+    setEditing(ed ? { ...ed, text } : { ...cursor, text, from: 'bar' });
+  };
+
+  const insertFunction = (f: FnInfo) => {
+    const ed = editingRef.current;
+    if (!ed) return;
+    const c = formulaContext(ed.text, caret);
+    const start = c?.word ? c.word.start : caret;
+    const end = c?.word ? c.word.end : caret;
+    // Replacing a name that already has its bracket (=SU|M(A1)) keeps that
+    // bracket; a function put in front of a bracket, =|(A1)*4, gets its own.
+    const hasParen = !!c?.word && ed.text[end] === '(';
+    const ins = f.name + (hasParen ? '' : '(');
+    setText(ed.text.slice(0, start) + ins + ed.text.slice(end), start + ins.length + (hasParen ? 1 : 0));
+  };
+
+  // From the fx list. While typing, it goes in at the caret. Otherwise the
+  // selected cell is edited: added to the end of a formula that is waiting
+  // for a value (=A1+), or replacing the cell with =NAME( (Escape undoes it).
+  const insertFromList = (f: FnInfo) => {
+    setFxOpen(false);
+    if (editingRef.current) {
+      insertFunction(f);
+      return;
+    }
+    const cur = raw(cursor);
+    const c = formulaContext(cur, cur.length);
+    const text = c?.canInsertRef ? cur + f.name + '(' : '=' + f.name + '(';
+    startEdit(text); // the editor opens with the caret at the end
+  };
+
+  // Clicking a cell while typing a formula, where a reference can go, puts the
+  // cell's reference in; dragging makes it a range. Clicking again straight
+  // after replaces the reference just placed. Returns false when the click
+  // should end the edit instead.
+  const startPoint = (p: Pos, e: React.PointerEvent) => {
+    const ed = editingRef.current;
+    const input = activeInput();
+    if (!ed || !input) return false;
+    const selStart = input.selectionStart ?? ed.text.length;
+    const selEnd = input.selectionEnd ?? selStart;
+    let start: number;
+    let end: number;
+    const prev = pointRef.current;
+    if (prev && prev.end === selStart && selStart === selEnd) {
+      start = prev.start;
+      end = prev.end;
+    } else {
+      if (!formulaContext(ed.text, selStart)?.canInsertRef) return false;
+      start = selStart;
+      end = selEnd;
+    }
+    e.preventDefault();
+    pointingRef.current = true; // keeps focus in the editor (see onMouseDown)
+    const place = (a: Pos, b: Pos) => {
+      const r = { r1: Math.min(a.r, b.r), r2: Math.max(a.r, b.r), c1: Math.min(a.c, b.c), c2: Math.max(a.c, b.c) };
+      const ref =
+        r.r1 === r.r2 && r.c1 === r.c2 ? cellKey(r.r1, r.c1) : `${cellKey(r.r1, r.c1)}:${cellKey(r.r2, r.c2)}`;
+      const cur = editingRef.current!;
+      const text = cur.text.slice(0, start) + ref + cur.text.slice(end);
+      end = start + ref.length;
+      setText(text, end);
+      pointRef.current = { start, end };
+      setPointRange(r);
+    };
+    place(p, p);
+    const target = e.currentTarget as HTMLElement;
+    target.setPointerCapture(e.pointerId);
+    let last = p;
+    const move = (ev: PointerEvent) => {
+      const q = cellAt(ev.clientX, ev.clientY);
+      if (q && (q.r !== last.r || q.c !== last.c)) {
+        last = q;
+        place(p, q);
+      }
+    };
+    const up = () => {
+      pointingRef.current = false;
+      target.removeEventListener('pointermove', move);
+      target.removeEventListener('pointerup', up);
+      target.removeEventListener('pointercancel', up);
+    };
+    target.addEventListener('pointermove', move);
+    target.addEventListener('pointerup', up);
+    target.addEventListener('pointercancel', up);
+    return true;
+  };
+
   // Entering edit mode while typing keeps what was typed.
   useEffect(() => {
     if (editMode && editingRef.current) commitEdit();
@@ -183,6 +330,27 @@ export function SheetItem({
   const onEditorKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     const ed = editingRef.current;
     if (!ed) return;
+    if (suggestions.length) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        e.stopPropagation();
+        const n = suggestions.length;
+        setPick(i => (i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
+        return;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        e.stopPropagation();
+        insertFunction(suggestions[Math.min(pick, suggestions.length - 1)]);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setDismissed(wordKey);
+        return;
+      }
+    }
     if (e.key === 'Enter' || e.key === 'Tab') {
       e.preventDefault();
       e.stopPropagation();
@@ -288,6 +456,7 @@ export function SheetItem({
       // Clicking the cell being typed in places the caret; anywhere else ends the edit.
       const ed = editingRef.current;
       if (ed.from === 'cell' && ed.r === p.r && ed.c === p.c) return;
+      if (startPoint(p, e)) return;
       commitEdit();
     }
     e.preventDefault();
@@ -375,23 +544,72 @@ export function SheetItem({
       </div>
       <div className="item-sheet-bar">
         <span className="sheet-ref" aria-label="Selected cell">{cellKey(cursor.r, cursor.c)}</span>
+        <button
+          className={'sheet-fx' + (fxOpen ? ' on' : '')}
+          aria-label="Insert function"
+          aria-expanded={fxOpen}
+          title="Insert a function"
+          onMouseDown={e => e.preventDefault()}
+          onClick={() => setFxOpen(!fxOpen)}
+        >
+          <i>fx</i>
+        </button>
         <input
           className="sheet-formula"
           aria-label="Formula bar"
+          ref={barRef}
           value={barValue}
           spellCheck={false}
           onFocus={() => {
             if (!editingRef.current) startEdit(raw(cursor), 'bar');
           }}
-          onChange={e => {
-            const ed = editingRef.current;
-            setEditing(ed ? { ...ed, text: e.target.value } : { ...cursor, text: e.target.value, from: 'bar' });
-          }}
+          onChange={e => onEditorChange(e.target.value, e.target.selectionStart)}
+          onSelect={e => setCaret(e.currentTarget.selectionStart ?? 0)}
           onKeyDown={onEditorKey}
           onBlur={() => {
+            if (fxOpenRef.current) return;
             if (editingRef.current?.from === 'bar') commitEdit();
           }}
         />
+      {!editMode && editing && !fxOpen && (suggestions.length > 0 || hintFn) && (
+        <div
+          className={'sheet-helper' + (suggestions.length ? '' : ' hint-only')}
+          onMouseDown={e => e.preventDefault()}
+        >
+          {suggestions.length > 0 ? (
+            <ul className="sheet-suggest" role="listbox" aria-label="Function suggestions">
+              {suggestions.map((f, i) => (
+                <li
+                  key={f.name}
+                  role="option"
+                  aria-selected={i === pick}
+                  className={i === pick ? 'on' : ''}
+                  ref={el => {
+                    if (el && i === pick) el.scrollIntoView({ block: 'nearest' });
+                  }}
+                  onClick={() => insertFunction(f)}
+                >
+                  <b>{f.name}</b>
+                  <span>{f.desc}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            hintFn && <FunctionHint f={hintFn} arg={ctx!.call!.arg} />
+          )}
+        </div>
+      )}
+      {!editMode && fxOpen && (
+        <FunctionList
+          query={fxQuery}
+          setQuery={setFxQuery}
+          onPick={insertFromList}
+          onClose={() => {
+            setFxOpen(false);
+            if (editingRef.current) pendingCaret.current = caret;
+          }}
+        />
+      )}
       </div>
       <div
         className="item-sheet-grid"
@@ -445,9 +663,19 @@ export function SheetItem({
                       className={
                         (s ? 'k-' + s.kind : '') +
                         (inSel ? ' sel' : '') +
-                        (isCursor ? ' cursor' : '')
+                        (isCursor ? ' cursor' : '') +
+                        (pointRange && r >= pointRange.r1 && r <= pointRange.r2 && c >= pointRange.c1 && c <= pointRange.c2
+                          ? ' point'
+                          : '')
                       }
                       onPointerDown={e => onCellPointerDown({ r, c }, e)}
+                      onMouseDown={e => {
+                        // A click that placed a reference keeps the caret in the editor.
+                        if (pointingRef.current) {
+                          e.preventDefault();
+                          pointingRef.current = false;
+                        }
+                      }}
                       onDoubleClick={() => {
                         if (!editingRef.current) startEdit(raw({ r, c }));
                       }}
@@ -458,15 +686,19 @@ export function SheetItem({
                           ref={cellInputRef}
                           autoFocus
                           onFocus={e => {
+                            if (pendingCaret.current != null) return;
                             const n = e.target.value.length;
                             e.target.setSelectionRange(n, n);
+                            setCaret(n);
                           }}
                           aria-label={`Edit ${key}`}
                           value={editing!.text}
                           spellCheck={false}
-                          onChange={e => setEditing({ ...editing!, text: e.target.value })}
+                          onChange={e => onEditorChange(e.target.value, e.target.selectionStart)}
+                          onSelect={e => setCaret(e.currentTarget.selectionStart ?? 0)}
                           onKeyDown={onEditorKey}
                           onBlur={() => {
+                            if (fxOpenRef.current) return;
                             if (editingRef.current?.from === 'cell') commitEdit();
                           }}
                         />
@@ -483,6 +715,92 @@ export function SheetItem({
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+// "SUMIF(range, criteria, [sum_range])" with the argument the caret is in shown bold.
+function FunctionHint({ f, arg }: { f: FnInfo; arg: number }) {
+  const on = activeArg(f, arg);
+  return (
+    <div className="sheet-hint" role="note" aria-label="Formula hint">
+      <div className="sheet-hint-syntax">
+        {f.name}(
+        {f.args.map((a, i) => (
+          <span key={i}>
+            {i > 0 && ', '}
+            {i === on ? <b>{a}</b> : a}
+          </span>
+        ))}
+        )
+      </div>
+      <div className="sheet-hint-desc">{f.desc}</div>
+    </div>
+  );
+}
+
+// The fx list: every function, searchable by name or description.
+function FunctionList({
+  query,
+  setQuery,
+  onPick,
+  onClose
+}: {
+  query: string;
+  setQuery: (q: string) => void;
+  onPick: (f: FnInfo) => void;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const q = query.trim().toLowerCase();
+  const list = q
+    ? FUNCTIONS.filter(f => f.name.toLowerCase().includes(q) || f.desc.toLowerCase().includes(q))
+    : FUNCTIONS;
+  useEffect(() => {
+    const away = (e: PointerEvent) => {
+      const t = e.target as HTMLElement;
+      if (ref.current?.contains(t) || t.closest('.sheet-fx')) return;
+      onClose();
+    };
+    document.addEventListener('pointerdown', away, true);
+    return () => document.removeEventListener('pointerdown', away, true);
+  }, [onClose]);
+  return (
+    <div
+      className="sheet-fx-pop"
+      role="dialog"
+      aria-label="Functions"
+      ref={ref}
+      onKeyDown={e => {
+        e.stopPropagation();
+        if (e.key === 'Escape') onClose();
+        if (e.key === 'Enter' && list.length) onPick(list[0]);
+      }}
+    >
+      <input
+        type="text"
+        className="sheet-fx-search"
+        aria-label="Search functions"
+        placeholder="Search functions…"
+        autoFocus
+        value={query}
+        onChange={e => setQuery(e.target.value)}
+      />
+      <ul>
+        {list.map(f => (
+          <li key={f.name}>
+            <button onClick={() => onPick(f)} aria-label={f.name}>
+              <span className="sheet-fx-syntax">{syntax(f)}</span>
+              <span className="sheet-fx-desc">{f.desc}</span>
+              <span className="sheet-fx-example">
+                {f.example}
+                {f.result ? ` gives ${f.result}` : ''}
+              </span>
+            </button>
+          </li>
+        ))}
+        {!list.length && <li className="sheet-fx-none">No function matches.</li>}
+      </ul>
     </div>
   );
 }

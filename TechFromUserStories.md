@@ -10,7 +10,7 @@ Entries start as **Planned** and become **Built** as work lands.
 **Built.**
 - Playwright 1.63 (`@playwright/test`, dev dependency) runs inside the `mcr.microsoft.com/playwright:v1.63.0-noble` Docker image. Nothing Node-related runs on the host.
 - `scripts/test.sh` copies the repo (read-only mount) into the container, runs `npm ci`, builds, serves with `vite preview` and runs the suite. Extra args go to `playwright test`.
-- `scripts/test.sh --verify-fails` applies each sabotage in its list (video embed URL, to-do delete shown outside edit mode, undo popping the wrong end, text size scales flattened, pasted text stored as typed, undo settling applied to every change) to a throwaway copy, one at a time, and passes only if that story's tests go red. Last run (29 Nov 2026): all 13 sabotages turned their story red, including US-012 (overdue shifted a day, every month 31 days), US-013 (fired record ignored across tabs, missed never flagged, notification sent while in view). A sabotage whose pattern matches nothing is reported as broken rather than silently passing.
+- `scripts/test.sh --verify-fails` applies each sabotage in its list (video embed URL, to-do delete shown outside edit mode, undo popping the wrong end, text size scales flattened, pasted text stored as typed, undo settling applied to every change) to a throwaway copy, one at a time, and passes only if that story's tests go red. Last run (29 Nov 2026): every sabotage turned its story red. The first US-014 fx sabotage (dropping the guard that keeps the edit open while the fx search box has focus) stayed green, because the fallback path gave the same final text; the test now checks nothing is saved while the list is open and that the function goes in at the caret mid-formula. Earlier, all 13 sabotages turned their story red, including US-012 (overdue shifted a day, every month 31 days), US-013 (fired record ignored across tabs, missed never flagged, notification sent while in view). A sabotage whose pattern matches nothing is reported as broken rather than silently passing.
 - `scripts/smoke.sh --target <url>` runs the `@smoke` tests against any deployed copy.
 - `scripts/story-coverage.mjs` reports which active stories have an E2E test named after them.
 - Tests tagged `@network` talk to YouTube for real and need internet access.
@@ -113,6 +113,28 @@ Entries start as **Planned** and become **Built** as work lands.
 - The edit popup has an "Allow system notifications" button (or says they're on, blocked or unsupported) and says reminders only go off while HelperPage is open.
 - Tests: `tests/e2e/todo-reminders.spec.ts` (presets, custom, duplicates, disabled without a due date; fires once, not after a reload, Mark done and undo; shared popup and done tasks quiet; missed after the page was closed; the 09:00 rule and a moved due date; two tabs in one browser; system notification only when hidden, with `Notification` and `visibilityState` replaced at the browser boundary).
 - Files: `src/todo/reminders.ts` (new), `src/todo/ReminderCenter.tsx` (new), `src/App.tsx`, `src/history.ts`, `src/todo/TaskEditModal.tsx`, `src/styles.css`, `tests/e2e/todo-reminders.spec.ts` (new), `scripts/test.sh`.
+
+## US-014 Spreadsheet formula helper
+
+**Built.** Branch `feat/sheet-formula-helper`.
+- `src/sheet/functions.ts`: catalogue of the 37 US-009 functions (name, arguments with `[optional]` and `...` for repeating, description, example, result where it's self-contained), `suggest` (name starts with the typed word), `syntax`, `activeArg` (which argument to bold; past the end of a repeating list it stays on the repeating one).
+- `src/sheet/formulaContext.ts`: scans the formula up to the caret, skipping "text" (with `""` escapes) and 'quoted sheet names', keeping a stack of open brackets with their function names and comma counts. Returns the word being typed (not the column part of `Sheet!A1`, `$A1` or `1E5`), the innermost function call (a plain bracket doesn't hide the function around it), and whether a reference can go at the caret (after `= ( , :`, an operator or `&`).
+- `SheetItem.tsx`:
+  - Tracks the caret in whichever editor is active (cell or formula bar) through `onChange` and `onSelect`; `setText` replaces the text and puts the caret back with a layout effect.
+  - Suggestions list (`role="listbox"`) and argument hint hang under the formula bar. Up/Down, Enter/Tab, click and Escape are handled before the editor's own keys. The hint has `pointer-events: none`, so it never blocks clicking a cell under it (found by the tests: the hint covered A1 and stopped a reference being placed there).
+  - Point mode: a press on a cell while a reference can go at the caret places `A1`, a drag makes it `A1:B3`, a second press replaces the reference just placed. `mousedown` is prevented for that press so the editor keeps focus (and doesn't commit on blur). The cells being referenced get a dashed green outline.
+  - fx button and `FunctionList` popover: searchable by name or description, Enter picks the first match, Escape or a click elsewhere closes it. While typing, the editor ignores the blur caused by the search box and the function goes in at the caret. Otherwise it opens the cell for editing with `=NAME(`, or adds `NAME(` to a formula waiting for a value (`=A1+`).
+  - Bug found by the tests: a function put in front of a bracket, `=|(A1)*4`, reused that bracket and gave `=SQRT(A1)*4`. The bracket is now only reused when a name with its bracket is being replaced (`=SU|M(A1)` to `=SUMIF(A1)`).
+  - Bug found by the tests: after picking from the fx list, a caret position was queued without a render, so it was applied after the first typed key and the rest went in before it (`=ROUND(.14159, 2)3`). Removed the queued caret; the editor opens with the caret at the end anyway.
+- Tests: `tests/unit/sheet-functions.spec.ts` (the catalogue is exactly the US-009 list read from UserStories.md, every example runs in the real engine and gives its stated result, suggestions and argument rules, formula context cases), `tests/e2e/sheet-helper.spec.ts` (suggest and insert by Enter, Tab and click, hints including nested functions, Escape twice, formula bar, point mode by click, drag, replace, the not-a-slot case and from the formula bar, the fx list), shared helpers in `tests/e2e/sheet-helpers.ts`. Three new `--verify-fails` sabotages.
+- Files: `src/sheet/functions.ts` (new), `src/sheet/formulaContext.ts` (new), `src/items/SheetItem.tsx`, `src/styles.css`, `tests/unit/sheet-functions.spec.ts` (new), `tests/e2e/sheet-helper.spec.ts` (new), `tests/e2e/sheet-helpers.ts` (new), `scripts/test.sh`.
+
+## US-015 Spreadsheet fill handle
+
+**Planned.** Branch `feat/sheet-fill` (after US-014).
+- `src/sheet/fill.ts`: series detection (numbers with step, text plus number, day and month names, DD MMM YYYY dates, repeating pattern) and formula reference shifting (relative parts move, `$` parts fixed, past the edge gives `#REF!`, quoted text untouched).
+- `SheetItem.tsx`: handle at the selection corner, drag with outline and edge scrolling, one undo commit.
+- Tests: `tests/unit/sheet-fill.spec.ts`, `tests/e2e/sheet-fill.spec.ts`.
 
 # Backlog (not started)
 

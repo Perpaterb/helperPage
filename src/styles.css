@@ -1523,6 +1523,146 @@ body {
   display: flex;
   gap: 4px;
   flex-shrink: 0;
+  position: relative;
+}
+.sheet-fx {
+  flex: 0 0 26px;
+  border: 1px solid var(--card-border);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--fg);
+  cursor: pointer;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 12px;
+  padding: 0;
+}
+.sheet-fx.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.item.edit .sheet-fx,
+.item.resize .sheet-fx {
+  visibility: hidden;
+}
+/* Suggestions and the argument hint hang under the formula bar, over the grid. */
+.sheet-helper,
+.sheet-fx-pop {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  z-index: 20;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  box-shadow: var(--shadow-strong);
+  font-size: 12px;
+}
+.sheet-helper {
+  right: 0;
+  max-width: 360px;
+}
+/* The hint is only to read: clicks go through to the cells under it, so
+   references can still be placed by clicking there. */
+.sheet-helper.hint-only {
+  pointer-events: none;
+  opacity: 0.95;
+}
+.sheet-suggest {
+  list-style: none;
+  margin: 0;
+  padding: 3px;
+  max-height: 150px;
+  overflow: auto;
+}
+.sheet-suggest li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 3px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.sheet-suggest li b {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  flex-shrink: 0;
+}
+.sheet-suggest li span {
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sheet-suggest li.on,
+.sheet-suggest li:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.sheet-hint {
+  padding: 5px 8px;
+}
+.sheet-hint-syntax {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.sheet-hint-syntax b {
+  color: var(--accent);
+}
+.sheet-hint-desc {
+  color: var(--muted);
+  margin-top: 2px;
+}
+.sheet-fx-pop {
+  width: min(340px, 100%);
+  display: flex;
+  flex-direction: column;
+  max-height: 260px;
+}
+.sheet-fx-search {
+  margin: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--card-border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+.sheet-fx-pop ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px 4px;
+  overflow: auto;
+}
+.sheet-fx-pop li button {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  text-align: left;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.sheet-fx-pop li button:hover,
+.sheet-fx-pop li button:focus-visible {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.sheet-fx-syntax,
+.sheet-fx-example {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.sheet-fx-syntax {
+  font-weight: 600;
+}
+.sheet-fx-desc,
+.sheet-fx-example,
+.sheet-fx-none {
+  color: var(--muted);
+}
+.sheet-fx-none {
+  padding: 6px;
 }
 .sheet-ref {
   flex: 0 0 44px;
@@ -1620,6 +1760,12 @@ body {
 }
 .item-sheet-grid td.cursor {
   box-shadow: inset 0 0 0 2px var(--accent);
+}
+/* The cell or range being placed into a formula by clicking. */
+.item-sheet-grid td.point {
+  background: color-mix(in srgb, #22c55e 16%, transparent);
+  outline: 1px dashed #16a34a;
+  outline-offset: -2px;
 }
 .sheet-cell-input {
   width: 100%;

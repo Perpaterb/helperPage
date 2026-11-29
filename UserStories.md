@@ -135,6 +135,30 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [ ] The system notification actually appears on Windows and macOS **(manual: the tests check the app asks the browser to show it, not the operating system's pop-up)**
 - [x] Reminders only go off while HelperPage is open in a browser tab (no server); this limit is stated in the edit popup
 
+## US-014 Spreadsheet formula helper (done)
+
+*As a user, I want help writing formulas so I don't have to remember function names and arguments.*
+
+- [x] While typing a formula (in a cell or the formula bar), typing letters shows a list of matching functions with a one-line description, e.g. `=SU` shows SUM and SUMIF
+- [x] Up/Down move through the list; Tab, Enter or a click inserts the function and its opening bracket (`SUM(`). While the list is open, Enter inserts rather than finishing the cell. Escape closes the list; a second Escape cancels the edit as now
+- [x] Inside a function's brackets a hint shows its syntax with the current argument in bold, e.g. `SUMIF(range, criteria, [sum_range])`; nested functions work, and the hint follows the function the cursor is in
+- [x] While typing a formula in a cell, at a point where a reference can go (after `=`, `(`, `,`, `:` or an operator), clicking a cell inserts its reference (`A1`) and dragging inserts a range (`A1:B5`); clicking again straight away replaces the reference just inserted. Anywhere else, clicking another cell finishes the edit as now. The same works while typing in the formula bar
+- [x] An fx button by the formula bar opens a searchable list of every function, with syntax, description and an example; clicking one inserts it into the selected cell's formula
+- [x] The list covers every function from US-009, each with syntax, description and example (other functions the engine supports still work, they're just not listed)
+
+## US-015 Spreadsheet fill handle
+
+*As a user, I want to drag the corner of a selection to continue a sequence.*
+
+- [ ] Outside edit mode a small square sits at the bottom-right of the selection; dragging it down, up, left or right fills those cells, with an outline while dragging. Works with mouse and touch
+- [ ] Numbers: with two or more selected the step continues (1, 2 gives 3, 4, 5; 5, 10 gives 15, 20; dragging up counts backwards). A single number is copied, as in Excel and Google Sheets
+- [ ] Text ending in a number counts up: `Item 1` gives `Item 2`, `Item 3`
+- [ ] Day and month names continue and wrap, keeping their style: Mon, Tue; Monday, Tuesday; Jan, Feb; January, February
+- [ ] Dates typed as DD MMM YYYY continue by a day, or by the step between the selected dates
+- [ ] Formulas are filled with references shifted (`=A1*2` dragged down becomes `=A2*2`); `$` parts stay fixed, references to other sheets shift too, and a reference pushed past the top or left edge becomes `#REF!`. (Copy and paste still give values only, as in US-009)
+- [ ] Anything else is copied, and a selection that isn't a sequence repeats (`a`, `b` gives `a`, `b`, `a`)
+- [ ] A fill is one undo step; it stops at the sheet's edge, and the grid scrolls when dragging near its edge
+
 ---
 
 # Backlog
