@@ -16,10 +16,20 @@ import {
 } from '../sheet/refs';
 import { FUNCTIONS, FnInfo, activeArg, findFunction, suggest, syntax } from '../sheet/functions';
 import { formulaContext } from '../sheet/formulaContext';
+import { fillLine, shiftFormula } from '../sheet/fill';
 
 interface Pos {
   r: number;
   c: number;
+}
+type FillDir = 'down' | 'up' | 'right' | 'left';
+interface FillArea {
+  r1: number;
+  r2: number;
+  c1: number;
+  c2: number;
+  dir: FillDir;
+  count: number;
 }
 interface Editing extends Pos {
   text: string;
@@ -65,6 +75,8 @@ export function SheetItem({
   const pointingRef = useRef(false);
   const pendingCaret = useRef<number | null>(null);
   const barRef = useRef<HTMLInputElement | null>(null);
+  // Fill handle (US-015): the area being dragged out.
+  const [fill, setFill] = useState<FillArea | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const editingRef = useRef<Editing | null>(null);
@@ -482,6 +494,95 @@ export function SheetItem({
     target.addEventListener('pointercancel', up);
   };
 
+  // Drag the fill handle to continue the selection down, up, right or left:
+  // whichever way the pointer has gone furthest past the selection.
+  const startFill = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    focusGrid();
+    const handle = e.currentTarget as HTMLElement;
+    handle.setPointerCapture(e.pointerId);
+    const s0 = { ...sel };
+    let area: FillArea | null = null;
+    const move = (ev: PointerEvent) => {
+      // Near the grid's edge, scroll it so the fill can go past what's visible.
+      // Measured inside the scrollbars, so the zone is over cells, not the bar.
+      const g = gridRef.current;
+      if (g) {
+        const b = g.getBoundingClientRect();
+        const bottom = b.top + g.clientTop + g.clientHeight;
+        const right = b.left + g.clientLeft + g.clientWidth;
+        if (ev.clientY > bottom - 20) g.scrollTop += 10;
+        else if (ev.clientY < b.top + 34) g.scrollTop -= 10;
+        if (ev.clientX > right - 20) g.scrollLeft += 10;
+        else if (ev.clientX < b.left + 44) g.scrollLeft -= 10;
+      }
+      const q = cellAt(ev.clientX, ev.clientY);
+      if (!q) return;
+      const ways: [FillDir, number][] = [
+        ['down', q.r - s0.r2],
+        ['up', s0.r1 - q.r],
+        ['right', q.c - s0.c2],
+        ['left', s0.c1 - q.c]
+      ];
+      const [dir, count] = ways.reduce((a, b) => (b[1] > a[1] ? b : a));
+      if (count <= 0) area = null;
+      else if (dir === 'down') area = { ...s0, r2: s0.r2 + count, dir, count };
+      else if (dir === 'up') area = { ...s0, r1: s0.r1 - count, dir, count };
+      else if (dir === 'right') area = { ...s0, c2: s0.c2 + count, dir, count };
+      else area = { ...s0, c1: s0.c1 - count, dir, count };
+      setFill(area);
+    };
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+      setFill(null);
+      if (area) applyFill(s0, area);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  };
+
+  const applyFill = (s0: typeof sel, a: FillArea) => {
+    const d = live.current.data;
+    const get = (r: number, c: number) => d.cells[cellKey(r, c)] ?? '';
+    const changes: Record<string, string> = {};
+    const vertical = a.dir === 'down' || a.dir === 'up';
+    const back = a.dir === 'up' || a.dir === 'left';
+    const sign = back ? -1 : 1;
+    const lines = vertical ? [s0.c1, s0.c2] : [s0.r1, s0.r2];
+    for (let line = lines[0]; line <= lines[1]; line++) {
+      const along = vertical ? [s0.r1, s0.r2] : [s0.c1, s0.c2];
+      const source: string[] = [];
+      for (let i = along[0]; i <= along[1]; i++) source.push(vertical ? get(i, line) : get(line, i));
+      if (back) source.reverse();
+      const out = fillLine(
+        source,
+        a.count,
+        (f, dist) => (vertical ? shiftFormula(f, sign * dist, 0) : shiftFormula(f, 0, sign * dist)),
+        back
+      );
+      out.forEach((v, k) => {
+        const i = back ? along[0] - 1 - k : along[1] + 1 + k;
+        changes[vertical ? cellKey(i, line) : cellKey(line, i)] = v;
+      });
+    }
+    // Only actual changes, so filling blanks over blanks isn't an undo step.
+    for (const [k, v] of Object.entries(changes)) if ((d.cells[k] ?? '') === v) delete changes[k];
+    if (Object.keys(changes).length) setCells(changes);
+    // The whole filled area ends up selected.
+    if (back) {
+      setCursor({ r: a.r2, c: a.c2 });
+      setAnchor({ r: a.r1, c: a.c1 });
+    } else {
+      setCursor({ r: a.r1, c: a.c1 });
+      setAnchor({ r: a.r2, c: a.c2 });
+    }
+  };
+
   const startColResize = (c: number, e: React.PointerEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -666,7 +767,8 @@ export function SheetItem({
                         (isCursor ? ' cursor' : '') +
                         (pointRange && r >= pointRange.r1 && r <= pointRange.r2 && c >= pointRange.c1 && c <= pointRange.c2
                           ? ' point'
-                          : '')
+                          : '') +
+                        (fill && !inSel && r >= fill.r1 && r <= fill.r2 && c >= fill.c1 && c <= fill.c2 ? ' fill' : '')
                       }
                       onPointerDown={e => onCellPointerDown({ r, c }, e)}
                       onMouseDown={e => {
@@ -706,6 +808,14 @@ export function SheetItem({
                         <span className="sheet-cell-text">{editing!.text}</span>
                       ) : (
                         <span className="sheet-cell-text">{s!.text}</span>
+                      )}
+                      {!editMode && !editing && r === sel.r2 && c === sel.c2 && (
+                        <span
+                          className="sheet-fill-handle"
+                          aria-label="Fill handle"
+                          title="Drag to fill"
+                          onPointerDown={startFill}
+                        />
                       )}
                     </td>
                   );

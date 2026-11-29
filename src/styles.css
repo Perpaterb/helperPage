@@ -1761,6 +1761,27 @@ body {
 .item-sheet-grid td.cursor {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
+/* Fill handle at the selection's corner, and the area being filled. */
+.item-sheet-grid td {
+  position: relative;
+}
+.sheet-fill-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  border: 1px solid var(--card);
+  cursor: crosshair;
+  touch-action: none;
+  z-index: 1;
+}
+.item-sheet-grid td.fill {
+  outline: 1px dashed var(--accent);
+  outline-offset: -1px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
 /* The cell or range being placed into a formula by clicking. */
 .item-sheet-grid td.point {
   background: color-mix(in srgb, #22c55e 16%, transparent);

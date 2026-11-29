@@ -34,7 +34,10 @@ src/todo/ReminderCenter.tsx|s/missed: now - r.at > MISSED_MS/missed: now - r.at 
 src/todo/ReminderCenter.tsx|s/if (document.visibilityState === .visible.) return;//|US-013: once allowed
 src/sheet/formulaContext.ts|s/REF_SLOT.test(before) }/REF_SLOT.test(before + "x") }/|US-014: while typing a formula, clicking
 src/items/SheetItem.tsx|s/    if (suggestions.length) {/    if (suggestions.length < 0) {/|US-014: typing a function name
-src/items/SheetItem.tsx|s/if (fxOpenRef.current) return;//|US-014: the fx button'
+src/items/SheetItem.tsx|s/if (fxOpenRef.current) return;//|US-014: the fx button
+src/sheet/fill.ts|s/(rAbs ? 0 : dr)/dr/|US-015: formulas fill
+src/sheet/fill.ts|s/if (n === 1 \&\& NUMBER.test/if (n === 0 \&\& NUMBER.test/|US-015: dragging the fill handle continues
+src/items/SheetItem.tsx|s/bottom - 20) g.scrollTop += 10;/bottom - 20) g.scrollTop += 0;/|US-015: dragging near the edge'
 
 COPY='mkdir -p /work && cd /src && tar --exclude=./node_modules --exclude=./dist --exclude=./.git -cf - . | (cd /work && tar xf -) && cd /work'
 

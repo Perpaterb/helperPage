@@ -66,7 +66,7 @@ As a user, I want a spreadsheet on my board with real formulas that can use numb
 - [x] Changing a cell updates every formula that depends on it, including in other spreadsheets
 - [x] Errors show in the cell: `#REF!` (missing sheet; a cell past the edge of a sheet reads as empty, like a blank cell), `#CIRC!` (circular reference), `#DIV/0!`, `#NAME?` (unknown function), `#VALUE!`
 - [x] Renaming a sheet ID updates formulas in other spreadsheets that point to it
-- [x] Copy and paste (Ctrl/Cmd+C, Ctrl/Cmd+V) of a cell range, within a sheet, between sheets or from Excel/Google Sheets, always pastes plain values; formulas are never copied or linked. Pasted text that starts with `=` is kept as text. Cut (Ctrl/Cmd+X) works too (tested with the tab separated text Excel and Google Sheets put on the clipboard)
+- [x] Copy and paste (Ctrl/Cmd+C, Ctrl/Cmd+V) of a cell range, within a sheet, between sheets or from Excel/Google Sheets, always pastes plain values; formulas are never copied or linked (the fill handle, US-015, is the one way formulas are repeated, with their references shifted). Pasted text that starts with `=` is kept as text. Cut (Ctrl/Cmd+X) works too (tested with the tab separated text Excel and Google Sheets put on the clipboard)
 - [ ] Pasting from a real Excel or Google Sheets window gives the same result **(manual)**
 - [x] Add and remove rows and columns (added and removed at the end of the sheet; inserting in the middle isn't supported); drag a column edge to resize it
 - [x] Arrow keys, Enter and Tab move between cells; typing starts editing; a formula bar shows the selected cell's formula
@@ -146,18 +146,18 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] An fx button by the formula bar opens a searchable list of every function, with syntax, description and an example; clicking one inserts it into the selected cell's formula
 - [x] The list covers every function from US-009, each with syntax, description and example (other functions the engine supports still work, they're just not listed)
 
-## US-015 Spreadsheet fill handle
+## US-015 Spreadsheet fill handle (done)
 
 *As a user, I want to drag the corner of a selection to continue a sequence.*
 
-- [ ] Outside edit mode a small square sits at the bottom-right of the selection; dragging it down, up, left or right fills those cells, with an outline while dragging. Works with mouse and touch
-- [ ] Numbers: with two or more selected the step continues (1, 2 gives 3, 4, 5; 5, 10 gives 15, 20; dragging up counts backwards). A single number is copied, as in Excel and Google Sheets
-- [ ] Text ending in a number counts up: `Item 1` gives `Item 2`, `Item 3`
-- [ ] Day and month names continue and wrap, keeping their style: Mon, Tue; Monday, Tuesday; Jan, Feb; January, February
-- [ ] Dates typed as DD MMM YYYY continue by a day, or by the step between the selected dates
-- [ ] Formulas are filled with references shifted (`=A1*2` dragged down becomes `=A2*2`); `$` parts stay fixed, references to other sheets shift too, and a reference pushed past the top or left edge becomes `#REF!`. (Copy and paste still give values only, as in US-009)
-- [ ] Anything else is copied, and a selection that isn't a sequence repeats (`a`, `b` gives `a`, `b`, `a`)
-- [ ] A fill is one undo step; it stops at the sheet's edge, and the grid scrolls when dragging near its edge
+- [x] Outside edit mode a small square sits at the bottom-right of the selection; dragging it down, up, left or right fills those cells, with an outline while dragging. Works with mouse and touch
+- [x] Numbers: with two or more selected the step continues (1, 2 gives 3, 4, 5; 5, 10 gives 15, 20; dragging up counts backwards). A single number is copied, as in Excel and Google Sheets
+- [x] Text ending in a number counts up: `Item 1` gives `Item 2`, `Item 3`
+- [x] Day and month names continue and wrap, keeping their style: Mon, Tue; Monday, Tuesday; Jan, Feb; January, February
+- [x] Dates typed as DD MMM YYYY continue by a day, or by the step between the selected dates
+- [x] Formulas are filled with references shifted (`=A1*2` dragged down becomes `=A2*2`); `$` parts stay fixed, references to other sheets shift too, and a reference pushed past the top or left edge becomes `#REF!`. (Copy and paste still give values only, as in US-009)
+- [x] Anything else is copied, and a selection that isn't a sequence repeats (`a`, `b` gives `a`, `b`, `a`)
+- [x] A fill is one undo step; it stops at the sheet's edge, and the grid scrolls when dragging near its edge
 
 ---
 
