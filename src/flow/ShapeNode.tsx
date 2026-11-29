@@ -27,17 +27,16 @@ function Outline({ shape, w, h, fill }: { shape: FlowShape; w: number; h: number
 export function ShapeNode({ id, data, selected, width, height }: NodeProps<ShapeRfNode>) {
   const ctx = useContext(FlowContext)!;
   const editing = ctx.editingNode === id && !ctx.locked;
-  const [draft, setDraft] = useState(data.text);
-  const draftRef = useRef(draft);
-  draftRef.current = draft;
+  // null until something is typed, so the editor opens showing the saved text
+  // and selecting it on focus selects the right thing (a draft set in an
+  // effect after opening could replace the text after it was selected).
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? data.text;
+  const draftRef = useRef(value);
+  draftRef.current = value;
   const w = width ?? 120;
   const h = height ?? 60;
   const fg = textColorFor(data.color);
-
-  useEffect(() => {
-    if (editing) setDraft(data.text);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editing]);
 
   // Going into edit mode while typing keeps what was typed.
   useEffect(() => {
@@ -47,6 +46,7 @@ export function ShapeNode({ id, data, selected, width, height }: NodeProps<Shape
 
   const finish = (save: boolean) => {
     if (save && draftRef.current !== data.text) ctx.setText(id, draftRef.current);
+    setDraft(null);
     ctx.setEditingNode(null);
   };
 
@@ -66,7 +66,7 @@ export function ShapeNode({ id, data, selected, width, height }: NodeProps<Shape
           className="flow-shape-input nodrag nowheel nopan"
           aria-label="Shape text"
           autoFocus
-          value={draft}
+          value={value}
           style={{ color: fg }}
           onFocus={e => e.currentTarget.select()}
           onChange={e => setDraft(e.target.value)}

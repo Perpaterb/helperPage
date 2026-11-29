@@ -37,7 +37,8 @@ src/items/SheetItem.tsx|s/    if (suggestions.length) {/    if (suggestions.leng
 src/items/SheetItem.tsx|s/if (fxOpenRef.current) return;//|US-014: the fx button
 src/sheet/fill.ts|s/(rAbs ? 0 : dr)/dr/|US-015: formulas fill
 src/sheet/fill.ts|s/if (n === 1 \&\& NUMBER.test/if (n === 0 \&\& NUMBER.test/|US-015: dragging the fill handle continues
-src/items/SheetItem.tsx|s/bottom - 20) g.scrollTop += 10;/bottom - 20) g.scrollTop += 0;/|US-015: dragging near the edge'
+src/items/SheetItem.tsx|s/bottom - 20) g.scrollTop += 10;/bottom - 20) g.scrollTop += 0;/|US-015: dragging near the edge
+src/flow/ShapeNode.tsx|s/const value = draft ?? data.text;/const value = draft ?? '';/|US-010: editing a shape again'
 
 COPY='mkdir -p /work && cd /src && tar --exclude=./node_modules --exclude=./dist --exclude=./.git -cf - . | (cd /work && tar xf -) && cd /work'
 

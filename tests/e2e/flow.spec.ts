@@ -138,6 +138,32 @@ test('US-010: dragging from a handle to another shape draws an arrow that stays 
   expect((await flowData(page)).edges).toHaveLength(1);
 });
 
+test('US-010: editing a shape again selects its text, so typing replaces it (also after Escape or undo)', async ({ page }) => {
+  await openFreshBoard(page);
+  await addFlow(page);
+  const a = await addShape(page, 'rectangle');
+  await typeInShape(page, a, 'Start');
+  for (const word of ['Begin', 'Go']) {
+    // Typed and abandoned with Escape: the next edit starts from the saved text.
+    await a.dblclick();
+    await page.keyboard.type('zzz');
+    await page.keyboard.press('Escape');
+    await a.dblclick();
+    await expect(page.getByLabel('Shape text')).toBeFocused();
+    await page.keyboard.type(word);
+    await page.keyboard.press('Enter');
+    await expect(a).toHaveText(word);
+  }
+  // After an undo, the editor opens with the undone text.
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(a).toHaveText('Begin');
+  await a.dblclick();
+  await expect(page.getByLabel('Shape text')).toHaveValue('Begin');
+  await page.keyboard.type('End');
+  await page.keyboard.press('Enter');
+  await expect(a).toHaveText('End');
+});
+
 test('US-010: arrows can have a text label, edited by double-clicking the arrow', async ({ page }) => {
   await openFreshBoard(page);
   await addFlow(page);
