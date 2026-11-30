@@ -181,7 +181,7 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] Export files made before this change still import
 - [x] Due dates and reminders on imported to-do tasks come across; reminders whose time had already passed when the file was imported count as gone off, so they don't all pop up as missed
 
-## US-016 Turn on encrypted sync (opt-in) (built, not deployed)
+## US-016 Turn on encrypted sync (opt-in) (done)
 
 *As a user, I want to sync my board between browsers without an account, knowing the server can't read it.*
 
@@ -191,7 +191,7 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] Setup finishes only after 3 of the words are typed back
 - [x] If the site was built without Supabase settings, the option is hidden
 
-## US-017 Link another browser (built, not deployed)
+## US-017 Link another browser (done)
 
 *As a user, I want to add another browser to my synced board.*
 
@@ -200,7 +200,7 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] If the browser already has a board, I choose: replace it with the synced board, or add its tabs to the synced board (as in US-021). Nothing is lost without that choice
 - [x] "Stop syncing in this browser" forgets the code and keeps a local copy of the board
 
-## US-018 Board syncs, encrypted (built, not deployed)
+## US-018 Board syncs, encrypted (done)
 
 *As a user, I want every linked browser to show the same board.*
 
@@ -213,9 +213,9 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] Dark mode, edit mode, the active tab and which reminders have gone off stay per browser
 - [x] Saves without the code's write token are refused, and oversized boards (about 5MB, or over 5000 rows) are refused with a clear message
 - [x] Changes are sent in requests of about 1MB at most, so a gateway's request size limit doesn't block a large board (found while building)
-- [ ] **(manual)** On the live Supabase project: run `supabase/migrations/0001_encrypted_sync.sql` in the SQL Editor, then the full suite against the deployed site, which syncs through the real project
+- [x] **(manual)** On the live Supabase project: run `supabase/migrations/0001_encrypted_sync.sql` in the SQL Editor, then the full suite against the deployed site, which syncs through the real project (30 Nov 2026: SQL run, 183 of 183 passed against production)
 
-## US-019 Change the code, or delete the synced copy (built, not deployed)
+## US-019 Change the code, or delete the synced copy (done)
 
 *As a user, I want to recover from a code that's been seen by someone else.*
 
