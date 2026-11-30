@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { nanoid } from 'nanoid';
 import { useStore } from '../store';
 import { AppState, Tab } from '../types';
+import { useSync } from '../sync/SyncCenter';
 import { ExportModal, ImportModal, ImportNotice, MessageModal } from './TransferModals';
 import {
   addTabs,
@@ -16,6 +17,7 @@ import { resolveBg, textColorFor } from '../colors';
 
 export function BurgerMenu() {
   const { state, dispatch } = useStore();
+  const sync = useSync();
   const [open, setOpen] = useState(false);
   const [editTab, setEditTab] = useState<Tab | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -129,6 +131,16 @@ export function BurgerMenu() {
           </button>
           <button onClick={doImport}>Import JSON…</button>
           <button onClick={doExport}>Export JSON…</button>
+          {sync.available && (
+            <button
+              onClick={() => {
+                sync.open();
+                setOpen(false);
+              }}
+            >
+              Sync between browsers…
+            </button>
+          )}
           <button
             onClick={() => {
               dispatch({ type: 'TOGGLE_DARK' });

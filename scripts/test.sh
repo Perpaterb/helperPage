@@ -42,7 +42,51 @@ src/flow/ShapeNode.tsx|s/const value = draft ?? data.text;/const value = draft ?
 src/exportImport.ts|s/return { version: 1, tabs,/return { ...state, version: 1, tabs,/|US-020: export the chosen tabs
 src/exportImport.ts|s/const title = freeTitle(t.title, taken);/const title = t.title;/|US-021: import adds the chosen tabs
 src/exportImport.ts|s/if (past.length) await claim(/if (false) await claim(/|US-021: imported due dates
-src/components/TransferModals.tsx|s/onClick={() => setConfirming(true)}/onClick={onRestore}/|US-021: restore replaces'
+src/components/TransferModals.tsx|s/onClick={() => setConfirming(true)}/onClick={onRestore}/|US-021: restore replaces
+src/sync/engine.ts|s/if (mine != null) changes.push({ key, json: null });/if (mine == null) changes.push({ key, json: null });/|US-018: a deleted tab stays deleted
+src/sync/engine.ts|s/} else if (myHash !== (snapHash ?? GONE)/} else if (myHash === GONE + GONE \&\& myHash !== (snapHash ?? GONE)/|US-018: the same item changed
+src/sync/engine.ts|s/data: await encryptRow(keys, id, /data: btoa(/|US-018: the database holds only encrypted
+src/sync/SyncCenter.tsx|s/if (wrong !== undefined) {/if (wrong === -1) {/|US-016: turning on sync
+src/sync/SyncCenter.tsx|s/history.replaceState(/console.debug(/|US-017: the link and QR code
+src/sync/SyncCenter.tsx|s/await deleteVault(cfg!, old.vaultId, old.writeToken);/await [cfg, old.vaultId, old.writeToken];/|US-019: change code'
+
+# A local stand-in for the Supabase project, for the sync tests (US-016 to
+# US-019): Postgres with the real migration files, PostgREST (what Supabase's
+# Data API runs on) and a gateway that checks the API key as Supabase does.
+NET="helperpage-test-$$"
+TEST_KEY=sb_publishable_localtestkey
+stop_stack() {
+  docker rm -f "$NET-db" "$NET-rest" "$NET-gw" >/dev/null 2>&1 || true
+  docker network rm "$NET" >/dev/null 2>&1 || true
+}
+start_stack() {
+  trap stop_stack EXIT
+  docker network create "$NET" >/dev/null
+  local mounts=(-v "$PWD/tests/supabase/00-roles.sql:/docker-entrypoint-initdb.d/00-roles.sql:ro")
+  for f in supabase/migrations/*.sql; do
+    mounts+=(-v "$PWD/$f:/docker-entrypoint-initdb.d/10-$(basename "$f"):ro")
+  done
+  docker run -d --name "$NET-db" --network "$NET" --network-alias db -e POSTGRES_PASSWORD=postgres \
+    "${mounts[@]}" postgres:16.6-alpine >/dev/null
+  # Only listens on TCP once the init scripts (the migrations) have run.
+  for _ in $(seq 1 60); do
+    docker exec "$NET-db" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+    sleep 1
+  done
+  if ! docker exec "$NET-db" psql -U postgres -tAc "select 1 from pg_proc where proname = 'hp_save'" | grep -q 1; then
+    echo "test stack: the migrations did not apply" >&2
+    docker logs "$NET-db" 2>&1 | tail -20 >&2
+    exit 1
+  fi
+  docker run -d --name "$NET-rest" --network "$NET" --network-alias rest \
+    -e PGRST_DB_URI=postgres://authenticator:authenticator@db:5432/postgres \
+    -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon postgrest/postgrest:v12.2.3 >/dev/null
+  docker run -d --name "$NET-gw" --network "$NET" --network-alias gateway \
+    -v "$PWD/tests/supabase/gateway.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.27.3-alpine >/dev/null
+}
+STACK_ENV=(--network "$NET" -e VITE_SUPABASE_URL=http://gateway:54321 -e VITE_SUPABASE_PUBLISHABLE_KEY=$TEST_KEY
+  -e SYNC_DB_URL=postgres://postgres:postgres@db:5432/postgres)
+start_stack
 
 COPY='mkdir -p /work && cd /src && tar --exclude=./node_modules --exclude=./dist --exclude=./.git -cf - . | (cd /work && tar xf -) && cd /work'
 
@@ -50,7 +94,7 @@ if [ "$VERIFY" = 1 ]; then
   failed=0
   while IFS='|' read -r file expr grep_for; do
     set +e
-    docker run --rm --ipc=host -v "$PWD":/src:ro "$IMAGE" bash -c "
+    docker run --rm --ipc=host "${STACK_ENV[@]}" -v "$PWD":/src:ro "$IMAGE" bash -c "
       set -e
       $COPY
       before=\$(md5sum $file)
@@ -77,7 +121,7 @@ if [ "$VERIFY" = 1 ]; then
 fi
 
 set +e
-docker run --rm --ipc=host -v "$PWD":/src:ro ${OUT_DIR:+-v "$OUT_DIR":/out} "$IMAGE" \
+docker run --rm --ipc=host "${STACK_ENV[@]}" -v "$PWD":/src:ro ${OUT_DIR:+-v "$OUT_DIR":/out} "$IMAGE" \
   bash -c "$COPY && npm ci --no-audit --no-fund --loglevel=error && npx playwright test \"\$@\"" bash "${ARGS[@]}"
 code=$?
 set -e

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useReducer } from 'react';
 import { nanoid } from 'nanoid';
 import { AppState, Item, ItemType, Tab, emptyState, SizePos, DEFAULT_TAB_ID, SheetData } from './types';
 import { defaultFlowData } from './flow/model';
+import { RowChange, applyRows } from './sync/rows';
 import { DEFAULT_COLS, DEFAULT_ROWS, nextSheetId, renameSheetInFormula, sameSheetId } from './sheet/refs';
 
 const STORAGE_KEY = 'helperpage.state.v1';
@@ -18,6 +19,7 @@ type Action =
   | { type: 'SET_ITEM_LAYOUT'; id: string; slotCount: number; sp: SizePos }
   | { type: 'MOVE_CHILD'; id: string; toIndex: number }
   | { type: 'IMPORT'; state: AppState }
+  | { type: 'SYNC_APPLY'; changes: RowChange[] }
   | { type: 'ADD_TAB'; id: string }
   | { type: 'DELETE_TAB'; id: string }
   | { type: 'UPDATE_TAB'; id: string; patch: Partial<Tab> }
@@ -32,6 +34,9 @@ function reducer(state: AppState, action: Action): AppState {
     case 'LOAD':
     case 'IMPORT':
       return { ...action.state, editMode: false };
+    case 'SYNC_APPLY':
+      // Rows pulled from the synced copy (US-018), applied to the newest board.
+      return { ...applyRows(state, action.changes), lastMovedItem: state.lastMovedItem };
     case 'TOGGLE_EDIT':
       return { ...state, editMode: !state.editMode };
     case 'TOGGLE_DARK':

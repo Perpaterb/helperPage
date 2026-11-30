@@ -6,6 +6,7 @@ import { Container } from './components/Container';
 import { slotsForWidth, effectiveSlotPx, isMobileDevice } from './layout';
 import { resolveBg, textColorFor } from './colors';
 import { ReminderCenter } from './todo/ReminderCenter';
+import { SyncProvider } from './sync/SyncCenter';
 
 const LONG_PRESS_MS = 500;
 
@@ -231,7 +232,9 @@ export default function App() {
   return (
     <StoreProvider>
       <UIProvider>
-        <AppShell />
+        <SyncProvider>
+          <AppShell />
+        </SyncProvider>
       </UIProvider>
     </StoreProvider>
   );

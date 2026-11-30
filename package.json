@@ -10,18 +10,25 @@
   },
   "dependencies": {
     "@milkdown/crepe": "^7.20.0",
+    "@scure/bip39": "2.4.0",
     "@xyflow/react": "12.12.1",
     "fast-formula-parser": "1.0.19",
     "nanoid": "^5.0.7",
+    "qrcode-generator": "2.0.4",
     "react": "^18.3.1",
     "react-colorful": "^5.6.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
+    "@types/pg": "8.23.1",
+    "@types/pngjs": "6.0.5",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
+    "jsqr": "1.4.0",
+    "pg": "8.23.1",
+    "pngjs": "7.0.0",
     "typescript": "^5.5.3",
     "vite": "^5.3.4"
   }

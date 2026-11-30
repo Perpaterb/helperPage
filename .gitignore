@@ -8,3 +8,6 @@ dist
 .claude/
 test-results
 playwright-report
+dist-nosync
+.env.local
+.env.*.local

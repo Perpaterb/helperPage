@@ -35,6 +35,10 @@ jobs:
       - name: Build
         env:
           BASE_PATH: /helperPage/
+          # Encrypted sync (US-016): both are public values that ship in the
+          # page. Without them the build hides sync. Never add the secret key.
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build
 
       - name: Upload Pages artifact

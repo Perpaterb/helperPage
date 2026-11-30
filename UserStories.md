@@ -181,56 +181,57 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] Export files made before this change still import
 - [x] Due dates and reminders on imported to-do tasks come across; reminders whose time had already passed when the file was imported count as gone off, so they don't all pop up as missed
 
+## US-016 Turn on encrypted sync (opt-in) (built, not deployed)
+
+*As a user, I want to sync my board between browsers without an account, knowing the server can't read it.*
+
+- [x] The burger menu has "Sync between browsers…". Without turning it on, the app works exactly as it does today
+- [x] Setup creates a sync code of 12 random words from the standard wallet word list, so a mistyped word is detected
+- [x] Before sync starts, a warning says that losing the code means nobody can recover the synced copy, and the only backup is the last exported JSON file. It has an Export button and shows the date of the last export, or "never"
+- [x] Setup finishes only after 3 of the words are typed back
+- [x] If the site was built without Supabase settings, the option is hidden
+
+## US-017 Link another browser (built, not deployed)
+
+*As a user, I want to add another browser to my synced board.*
+
+- [x] Entering the code links a browser, as does opening a link or QR code made by a browser already linked. The link carries the code after the `#`, so it never reaches a server
+- [x] The browser remembers the code; "Show my code" shows it again after a confirmation
+- [x] If the browser already has a board, I choose: replace it with the synced board, or add its tabs to the synced board (as in US-021). Nothing is lost without that choice
+- [x] "Stop syncing in this browser" forgets the code and keeps a local copy of the board
+
+## US-018 Board syncs, encrypted (built, not deployed)
+
+*As a user, I want every linked browser to show the same board.*
+
+- [x] Each tab and item is encrypted in the browser (AES-256-GCM, keys derived from the code) and stored as its own row; Supabase only ever holds encrypted data (checked by a test reading the database directly)
+- [x] Changes save within about 2 seconds of the last edit; an indicator shows "Saving…", "Saved" or "Offline"
+- [x] Other browsers pick up changes when the tab regains focus and every 30 seconds while open
+- [x] If two browsers change the same item, the change that reaches the server last wins; changes to different items never overwrite each other
+- [x] A deleted item or tab stays deleted, even if an older copy later sends an edit to it
+- [x] Offline, the app keeps working, and changes are sent when the connection returns (including after a page reload)
+- [x] Dark mode, edit mode, the active tab and which reminders have gone off stay per browser
+- [x] Saves without the code's write token are refused, and oversized boards (about 5MB, or over 5000 rows) are refused with a clear message
+- [x] Changes are sent in requests of about 1MB at most, so a gateway's request size limit doesn't block a large board (found while building)
+- [ ] **(manual)** On the live Supabase project: run `supabase/migrations/0001_encrypted_sync.sql` in the SQL Editor, then the full suite against the deployed site, which syncs through the real project
+
+## US-019 Change the code, or delete the synced copy (built, not deployed)
+
+*As a user, I want to recover from a code that's been seen by someone else.*
+
+- [x] "Change code" makes a new code and vault, encrypts everything again and deletes the old vault; other browsers then say the code has changed and ask for the new one
+- [x] "Delete synced copy" removes everything from Supabase after a confirmation, keeping this browser's copy
+
 ---
 
 # Backlog
 
-Agreed on 26 Nov 2026 and updated on 30 Nov 2026. Next up: encrypted sync on
-`feat/e2e-sync` (US-016 to US-019) in a new Supabase project, once it exists. No
-login: a 12 word sync code is the only key. Photos (US-003, US-004) stay parked;
-they were written for Google sign-in and need rewriting to store photos encrypted
-in a vault before they're picked up. US-001 (Google sign-in) and US-002 (sync per
-account) were replaced by US-016 to US-018 on 30 Nov 2026; US-006 (export) was
-replaced by US-020 and US-021, apart from its photo criteria, which move to US-003.
-
-## US-016 Turn on encrypted sync (opt-in)
-
-*As a user, I want to sync my board between browsers without an account, knowing the server can't read it.*
-
-- [ ] The burger menu has "Sync between browsers…". Without turning it on, the app works exactly as it does today
-- [ ] Setup creates a sync code of 12 random words from the standard wallet word list, so a mistyped word is detected
-- [ ] Before sync starts, a warning says that losing the code means nobody can recover the synced copy, and the only backup is the last exported JSON file. It has an Export button and shows the date of the last export, or "never"
-- [ ] Setup finishes only after 3 of the words are typed back
-- [ ] If the site was built without Supabase settings, the option is hidden
-
-## US-017 Link another browser
-
-*As a user, I want to add another browser to my synced board.*
-
-- [ ] Entering the code links a browser, as does opening a link or QR code made by a browser already linked. The link carries the code after the `#`, so it never reaches a server
-- [ ] The browser remembers the code; "Show my code" shows it again after a confirmation
-- [ ] If the browser already has a board, I choose: replace it with the synced board, or add its tabs to the synced board (as in US-021). Nothing is lost without that choice
-- [ ] "Stop syncing in this browser" forgets the code and keeps a local copy of the board
-
-## US-018 Board syncs, encrypted
-
-*As a user, I want every linked browser to show the same board.*
-
-- [ ] Each tab and item is encrypted in the browser (AES-256-GCM, keys derived from the code) and stored as its own row; Supabase only ever holds encrypted data (checked by a test reading the database directly)
-- [ ] Changes save within about 2 seconds of the last edit; an indicator shows "Saving…", "Saved" or "Offline"
-- [ ] Other browsers pick up changes when the tab regains focus and every 30 seconds while open
-- [ ] If two browsers change the same item, the change that reaches the server last wins; changes to different items never overwrite each other
-- [ ] A deleted item or tab stays deleted, even if an older copy later sends an edit to it
-- [ ] Offline, the app keeps working, and changes are sent when the connection returns (including after a page reload)
-- [ ] Dark mode, edit mode, the active tab and which reminders have gone off stay per browser
-- [ ] Saves without the code's write token are refused, and oversized boards (about 5MB, or too many rows) are refused with a clear message
-
-## US-019 Change the code, or delete the synced copy
-
-*As a user, I want to recover from a code that's been seen by someone else.*
-
-- [ ] "Change code" makes a new code and vault, encrypts everything again and deletes the old vault; other browsers then say the code has changed and ask for the new one
-- [ ] "Delete synced copy" removes everything from Supabase after a confirmation, keeping this browser's copy
+Agreed on 26 Nov 2026 and updated on 30 Nov 2026. Photos (US-003, US-004) stay
+parked; they were written for Google sign-in and need rewriting to store photos
+encrypted in a sync vault before they're picked up. US-001 (Google sign-in) and
+US-002 (sync per account) were replaced by US-016 to US-019 on 30 Nov 2026;
+US-006 (export) was replaced by US-020 and US-021, apart from its photo
+criteria, which move to US-003.
 
 ## US-003 Photo item
 
