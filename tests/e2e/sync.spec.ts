@@ -42,7 +42,15 @@ const today = () => {
 test('US-016: turning on sync warns about the code, shows 12 words and checks three of them @smoke', async ({ page }) => {
   await openWith(page, boardOf({ Home: ['Milk'] }));
   await openSync(page);
-  await expect(syncDialog(page)).toContainText('without an account');
+  for (const line of [
+    "There's no account, email or password: a 12 word sync code is the only key.",
+    'End-to-end encrypted.',
+    "The server holds scrambled data it can't read, and neither can we.",
+    'Without them, nobody (including us) can get anything back.',
+    'your only backup is the last JSON file you exported.',
+    'Nothing is overwritten without asking.'
+  ])
+    await expect(syncDialog(page)).toContainText(line);
   await page.getByRole('button', { name: 'Turn on sync' }).click();
 
   const warning = page.getByRole('alert');

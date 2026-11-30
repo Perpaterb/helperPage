@@ -369,9 +369,30 @@ function SyncModal({
     body = (
       <>
         <p>
-          Keep this board the same in every browser you use, without an account. The board is encrypted in this browser
-          before it is sent, and only a 12 word sync code can open it.
+          Keep this board the same in every browser you use. There's no account, email or password: a 12 word sync code
+          is the only key.
         </p>
+        <ul className="sync-points">
+          <li>
+            <strong>End-to-end encrypted.</strong> Your board is encrypted in this browser before anything is sent, and
+            is only decrypted in a browser that has the code. The server holds scrambled data it can't read, and
+            neither can we.
+          </li>
+          <li>
+            <strong>Only the 12 words open it.</strong> Without them, nobody (including us) can get anything back.
+            Guessing is not realistic: there are about 340 trillion trillion trillion possible codes, and the words
+            must be in the right order.
+          </li>
+          <li>
+            <strong>Lose the code, lose the synced copy.</strong> If you also lose this browser's data (cleared
+            browsing data, a dead computer), your only backup is the last JSON file you exported.
+          </li>
+          <li>
+            <strong>Nothing is overwritten without asking.</strong> Entering the code in a browser that already has a
+            board asks whether to replace it or add its tabs to the synced board.
+          </li>
+          <li>Undo history stays in each browser and isn't synced.</li>
+        </ul>
         <div className="modal-footer">
           <button onClick={() => go({ v: 'enter' })}>I have a sync code</button>
           <button className="primary" onClick={() => go({ v: 'warn' })}>
