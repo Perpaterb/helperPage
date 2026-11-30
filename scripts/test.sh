@@ -38,6 +38,7 @@ src/items/SheetItem.tsx|s/if (fxOpenRef.current) return;//|US-014: the fx button
 src/sheet/fill.ts|s/(rAbs ? 0 : dr)/dr/|US-015: formulas fill
 src/sheet/fill.ts|s/if (n === 1 \&\& NUMBER.test/if (n === 0 \&\& NUMBER.test/|US-015: dragging the fill handle continues
 src/items/SheetItem.tsx|s/bottom - 20) g.scrollTop += 10;/bottom - 20) g.scrollTop += 0;/|US-015: dragging near the edge
+src/flow/ShapeNode.tsx|s/const value = draft ?? data.text;/const value = draft ?? '';/|US-010: editing a shape again
 src/exportImport.ts|s/return { version: 1, tabs,/return { ...state, version: 1, tabs,/|US-020: export the chosen tabs
 src/exportImport.ts|s/const title = freeTitle(t.title, taken);/const title = t.title;/|US-021: import adds the chosen tabs
 src/exportImport.ts|s/if (past.length) await claim(/if (false) await claim(/|US-021: imported due dates

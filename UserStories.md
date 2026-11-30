@@ -90,6 +90,7 @@ As a user, I want a Miro-style flowchart on my board.
 - [x] An Undo button (↶) and Ctrl/Cmd+Z (when not typing in a shape or label) undo the last change: add, move, resize, delete, text, colour, arrow. Repeated presses go back at least 50 steps
 - [x] All of this works outside edit mode; in edit mode the canvas is covered so the item can be moved and resized
 - [x] Shapes, arrows, labels, colours and the view are saved with the item and included in Export/Import
+- [x] Editing a shape's text or an arrow's label again selects the saved text, so typing replaces it, also after Escape or an undo (found by the tests against the live site, 29 Nov 2026)
 - [ ] Trackpad pinch and Cmd+scroll on a real Mac **(manual; the tests send the same events a pinch and Cmd+scroll produce, Ctrl+wheel and Meta+wheel, but not from real hardware)**
 
 ## US-011 Undo in to-do lists and notes (done)

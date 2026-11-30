@@ -13,14 +13,14 @@ export function LabelEdge(props: EdgeProps<LabelRfEdge>) {
   const [path, lx, ly] = getBezierPath(props);
   const editing = ctx.editingEdge === id && !ctx.locked;
   const label = data?.label || '';
-  const [draft, setDraft] = useState(label);
-  const draftRef = useRef(draft);
-  draftRef.current = draft;
-
-  useEffect(() => {
-    if (editing) setDraft(label);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editing]);
+  // null until something is typed, so the box opens showing the current label
+  // and selecting it on focus selects the right text. (Setting the draft in an
+  // effect after opening sometimes replaced the text after it was selected, so
+  // typing added to the old label instead of replacing it.)
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? label;
+  const draftRef = useRef(value);
+  draftRef.current = value;
 
   useEffect(() => {
     if (ctx.locked && ctx.editingEdge === id) finish(true);
@@ -30,6 +30,7 @@ export function LabelEdge(props: EdgeProps<LabelRfEdge>) {
   const finish = (save: boolean) => {
     const next = draftRef.current.trim();
     if (save && next !== label) ctx.setLabel(id, next);
+    setDraft(null);
     ctx.setEditingEdge(null);
   };
 
@@ -52,8 +53,8 @@ export function LabelEdge(props: EdgeProps<LabelRfEdge>) {
                 className="flow-edge-input nowheel"
                 aria-label="Arrow label"
                 autoFocus
-                value={draft}
-                size={Math.max(6, draft.length + 1)}
+                value={value}
+                size={Math.max(6, value.length + 1)}
                 onFocus={e => e.currentTarget.select()}
                 onChange={e => setDraft(e.target.value)}
                 onBlur={() => finish(true)}
