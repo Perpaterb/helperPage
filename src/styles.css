@@ -2134,3 +2134,34 @@ body {
   color: var(--fg);
   cursor: pointer;
 }
+
+/* Export and import popups (US-020, US-021) */
+.transfer-tabs {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0 0 0 20px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.import-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 10px 8px 14px;
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--shadow-strong);
+}
+.import-notice span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

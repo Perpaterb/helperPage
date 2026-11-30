@@ -159,40 +159,77 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] Anything else is copied, and a selection that isn't a sequence repeats (`a`, `b` gives `a`, `b`, `a`)
 - [x] A fill is one undo step; it stops at the sheet's edge, and the grid scrolls when dragging near its edge
 
+## US-020 Export chosen tabs (done)
+
+*As a user, I want to export some of my tabs, so I can share them or keep a backup.*
+
+- [x] Export opens a popup with a checkbox for each tab, all ticked to start with
+- [x] The file holds the ticked tabs and everything on them, including items inside folders. Its name says what's in it, e.g. `helperpage-Recipes-30 Nov 2026.json`, or just the date for the whole board
+- [x] Per-browser settings (dark mode, edit mode, the active tab) and reminder history are not in the file
+
+## US-021 Import adds, never overwrites (done)
+
+*As a user, I want to bring in tabs someone shared without losing anything I have.*
+
+- [x] Importing shows the tabs in the file, each ticked, so I choose which to bring in
+- [x] Imported tabs are added after my tabs with fresh internal IDs, so the same file can be imported twice and nothing I already have changes
+- [x] A tab whose name is already used gets a suffix, e.g. "Recipes (2)"
+- [x] An imported spreadsheet whose sheet ID is already used is renamed (`Budget` becomes `Budget_2`) and formulas in the imported sheets follow the new name, since sheet IDs must be unique on the board (found while building)
+- [x] A separate "Restore whole board from backup" choice replaces everything, after a confirmation (the way back after a lost sync code)
+- [x] Straight after an import, an "Undo import" button removes exactly the tabs it added (the board has no wider undo; US-011 undo is per item)
+- [x] Export files made before this change still import
+- [x] Due dates and reminders on imported to-do tasks come across; reminders whose time had already passed when the file was imported count as gone off, so they don't all pop up as missed
+
 ---
 
 # Backlog
 
-Agreed on 26 Nov 2026 and parked: sign-in, sync and photos are a to-do for later.
-Planned order when picked up: `feat/supabase-sync` (US-001, US-002, US-006), then
-`feat/photos` (US-003, US-004). Decisions already made: whole board syncs, a new
-Supabase project, Google sign-in.
+Agreed on 26 Nov 2026 and updated on 30 Nov 2026. Next up: encrypted sync on
+`feat/e2e-sync` (US-016 to US-019) in a new Supabase project, once it exists. No
+login: a 12 word sync code is the only key. Photos (US-003, US-004) stay parked;
+they were written for Google sign-in and need rewriting to store photos encrypted
+in a vault before they're picked up. US-001 (Google sign-in) and US-002 (sync per
+account) were replaced by US-016 to US-018 on 30 Nov 2026; US-006 (export) was
+replaced by US-020 and US-021, apart from its photo criteria, which move to US-003.
 
-## US-001 Sign in with Google
+## US-016 Turn on encrypted sync (opt-in)
 
-As a user, I want to sign in with my Google account so my board can follow me between devices.
+*As a user, I want to sync my board between browsers without an account, knowing the server can't read it.*
 
-- [ ] The burger menu has a "Sign in with Google" button; once signed in it shows my name and a Sign out option **(manual: the Google step itself)**
-- [ ] The session survives a page reload, so I don't sign in on every visit
-- [ ] Signed out, the app works exactly as it does today, saving only in this browser
-- [ ] Signing out removes the account's board and photos from this browser, so a shared computer doesn't keep my data
-- [ ] Row-level security means an account can only read and write its own tabs, items and photos (tested with two accounts)
-- [ ] If the site was built without Supabase settings, the sign-in button is hidden and the app runs in local-only mode instead of crashing
+- [ ] The burger menu has "Sync between browsers…". Without turning it on, the app works exactly as it does today
+- [ ] Setup creates a sync code of 12 random words from the standard wallet word list, so a mistyped word is detected
+- [ ] Before sync starts, a warning says that losing the code means nobody can recover the synced copy, and the only backup is the last exported JSON file. It has an Export button and shows the date of the last export, or "never"
+- [ ] Setup finishes only after 3 of the words are typed back
+- [ ] If the site was built without Supabase settings, the option is hidden
 
-## US-002 Board syncs between devices
+## US-017 Link another browser
 
-As a signed-in user, I want the same board on every device without exporting and importing.
+*As a user, I want to add another browser to my synced board.*
 
-- [ ] Tabs and items (content, colours, layouts at every width, item order) are stored in Supabase: one row per tab and one per item
-- [ ] Changes save automatically within about 2 seconds of the last edit
-- [ ] An indicator shows "Saving…", "Saved" or "Offline"
-- [ ] Signing in on a second device shows the same board
-- [ ] When the app is reopened or the browser tab regains focus, changes made on other devices are loaded
-- [ ] If two devices change the same item, the change that reaches the server last wins; changes to different items never overwrite each other
-- [ ] A deleted item or tab stays deleted, even if another device later sends an edit to it from an older copy
-- [ ] Dark mode, edit mode and the active tab are kept per device and are not synced
-- [ ] First sign-in on a browser with a local board: if the account is empty, the board is uploaded; if both have data, I'm asked which to keep, and nothing is lost without that choice
-- [ ] Offline, the app keeps working from the local copy, and unsaved changes are sent when the connection returns (including after a page reload)
+- [ ] Entering the code links a browser, as does opening a link or QR code made by a browser already linked. The link carries the code after the `#`, so it never reaches a server
+- [ ] The browser remembers the code; "Show my code" shows it again after a confirmation
+- [ ] If the browser already has a board, I choose: replace it with the synced board, or add its tabs to the synced board (as in US-021). Nothing is lost without that choice
+- [ ] "Stop syncing in this browser" forgets the code and keeps a local copy of the board
+
+## US-018 Board syncs, encrypted
+
+*As a user, I want every linked browser to show the same board.*
+
+- [ ] Each tab and item is encrypted in the browser (AES-256-GCM, keys derived from the code) and stored as its own row; Supabase only ever holds encrypted data (checked by a test reading the database directly)
+- [ ] Changes save within about 2 seconds of the last edit; an indicator shows "Saving…", "Saved" or "Offline"
+- [ ] Other browsers pick up changes when the tab regains focus and every 30 seconds while open
+- [ ] If two browsers change the same item, the change that reaches the server last wins; changes to different items never overwrite each other
+- [ ] A deleted item or tab stays deleted, even if an older copy later sends an edit to it
+- [ ] Offline, the app keeps working, and changes are sent when the connection returns (including after a page reload)
+- [ ] Dark mode, edit mode, the active tab and which reminders have gone off stay per browser
+- [ ] Saves without the code's write token are refused, and oversized boards (about 5MB, or too many rows) are refused with a clear message
+
+## US-019 Change the code, or delete the synced copy
+
+*As a user, I want to recover from a code that's been seen by someone else.*
+
+- [ ] "Change code" makes a new code and vault, encrypts everything again and deletes the old vault; other browsers then say the code has changed and ask for the new one
+- [ ] "Delete synced copy" removes everything from Supabase after a confirmation, keeping this browser's copy
 
 ## US-003 Photo item
 
@@ -204,6 +241,7 @@ As a user, I want to put a photo on my board.
 - [ ] The tile shows the photo filling the item, and it resizes with the item
 - [ ] The edit popup can replace the photo and set an optional caption; search finds photos by caption
 - [ ] Deleting the item, or the tab it is on, deletes the stored file
+- [ ] Export includes photos inside the JSON file, so the file alone is a full backup, and import restores them (moved from the old US-006)
 - [ ] Signed out, the Photo option is shown disabled with a note that photos need sign-in
 - [ ] A page left open for days still shows its photos (expired links are refreshed automatically)
 
@@ -217,12 +255,3 @@ As a user, I want to open a photo large, zoom into it and download it.
 - [ ] A Download button saves the original file with its original name
 - [ ] Esc, an X button or clicking the backdrop closes the viewer
 - [ ] In edit mode, clicking a photo does not open the viewer (so it can be dragged and resized)
-
-## US-006 Export and Import still work
-
-As a user, I want a complete backup file I control.
-
-- [ ] Export includes photos inside the JSON file, so the file alone is a full backup
-- [ ] Import asks for confirmation before replacing the current board (and, when signed in, the synced board on every device)
-- [ ] Import restores photos, uploading them to Supabase when signed in
-- [ ] Export files made before this change still import correctly

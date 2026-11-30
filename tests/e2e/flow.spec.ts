@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { test, expect, Page } from '@playwright/test';
-import { openFreshBoard, toggleEditMode, savedState, STORAGE_KEY } from './helpers';
+import { openFreshBoard, toggleEditMode, savedState, STORAGE_KEY, exportTabs, restoreFromFile } from './helpers';
 import {
   addFlow,
   addShape,
@@ -449,12 +449,7 @@ test('US-010: shapes, arrows, labels, colours and the view survive a reload and 
   await page.reload();
   await check();
 
-  await page.locator('.burger-btn').click();
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Export JSON' }).click()
-  ]);
-  const file = await download.path();
+  const { path: file } = await exportTabs(page);
   const exported = JSON.parse(readFileSync(file!, 'utf8'));
   const flow = (Object.values(exported.items) as any[]).find(i => i.type === 'flow');
   expect(flow.data.nodes).toEqual(saved.nodes);
@@ -464,11 +459,6 @@ test('US-010: shapes, arrows, labels, colours and the view survive a reload and 
   await page.evaluate(k => localStorage.removeItem(k), STORAGE_KEY);
   await page.reload();
   await expect(page.locator('.item.type-flow')).toHaveCount(0);
-  await page.locator('.burger-btn').click();
-  const [chooser] = await Promise.all([
-    page.waitForEvent('filechooser'),
-    page.getByRole('button', { name: /Import JSON/ }).click()
-  ]);
-  await chooser.setFiles(file!);
+  await restoreFromFile(page, file);
   await check();
 });

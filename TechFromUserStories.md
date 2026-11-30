@@ -10,7 +10,7 @@ Entries start as **Planned** and become **Built** as work lands.
 **Built.**
 - Playwright 1.63 (`@playwright/test`, dev dependency) runs inside the `mcr.microsoft.com/playwright:v1.63.0-noble` Docker image. Nothing Node-related runs on the host.
 - `scripts/test.sh` copies the repo (read-only mount) into the container, runs `npm ci`, builds, serves with `vite preview` and runs the suite. Extra args go to `playwright test`.
-- `scripts/test.sh --verify-fails` applies each sabotage in its list (video embed URL, to-do delete shown outside edit mode, undo popping the wrong end, text size scales flattened, pasted text stored as typed, undo settling applied to every change) to a throwaway copy, one at a time, and passes only if that story's tests go red. Last run (29 Nov 2026, on `feat/sheet-fill`): all 19 sabotages turned their story red, including US-014 (no reference slots, suggestion keys ignored, fx guard removed) and US-015 (`$` ignored when shifting, single number counted up, no edge scrolling). The first US-014 fx sabotage (dropping the guard that keeps the edit open while the fx search box has focus) stayed green, because the fallback path gave the same final text; the test now checks nothing is saved while the list is open and that the function goes in at the caret mid-formula. Earlier, all 13 sabotages turned their story red, including US-012 (overdue shifted a day, every month 31 days), US-013 (fired record ignored across tabs, missed never flagged, notification sent while in view). A sabotage whose pattern matches nothing is reported as broken rather than silently passing.
+- `scripts/test.sh --verify-fails` applies each sabotage in its list (video embed URL, to-do delete shown outside edit mode, undo popping the wrong end, text size scales flattened, pasted text stored as typed, undo settling applied to every change) to a throwaway copy, one at a time, and passes only if that story's tests go red. Last run of the four new US-020 and US-021 sabotages (30 Nov 2026, on `feat/tab-export`): all four turned their test red (settings leaking into the export, clashing tab names kept, past reminders not settled, Restore without confirmation). Full run before that (29 Nov 2026, on `feat/sheet-fill`): all 19 sabotages turned their story red, including US-014 (no reference slots, suggestion keys ignored, fx guard removed) and US-015 (`$` ignored when shifting, single number counted up, no edge scrolling). The first US-014 fx sabotage (dropping the guard that keeps the edit open while the fx search box has focus) stayed green, because the fallback path gave the same final text; the test now checks nothing is saved while the list is open and that the function goes in at the caret mid-formula. Earlier, all 13 sabotages turned their story red, including US-012 (overdue shifted a day, every month 31 days), US-013 (fired record ignored across tabs, missed never flagged, notification sent while in view). A sabotage whose pattern matches nothing is reported as broken rather than silently passing.
 - `scripts/smoke.sh --target <url>` runs the `@smoke` tests against any deployed copy.
 - `scripts/story-coverage.mjs` reports which active stories have an E2E test named after them.
 - Tests tagged `@network` talk to YouTube for real and need internet access.
@@ -140,24 +140,37 @@ Entries start as **Planned** and become **Built** as work lands.
 - Tests: `tests/unit/sheet-fill.spec.ts` (every series rule, up and left, formulas with `$`, other sheets, quoted text, the edges), `tests/e2e/sheet-fill.spec.ts` (numbers, names, dates, numbered text, single number by dragging; formulas down, right and up to `#REF!`; one undo step, repeats, stops at the last row, drag back inside does nothing, hidden while typing and in edit mode; edge scrolling to row 25; touch via CDP). While writing them: a unit expectation that `31 Feb 2026` would be copied was wrong (it isn't a date, so it's text ending in a number and gives `31 Feb 2027`, as Excel does); the first edge-scroll test aimed at the row numbers rather than column A. Three new `--verify-fails` sabotages.
 - Files: `src/sheet/fill.ts` (new), `src/items/SheetItem.tsx`, `src/styles.css`, `tests/unit/sheet-fill.spec.ts` (new), `tests/e2e/sheet-fill.spec.ts` (new), `scripts/test.sh`.
 
+## US-020 Export chosen tabs
+
+**Built.**
+- "Export JSON…" in the burger menu opens a popup with a tick for each tab (and "All tabs"), all ticked to start. `buildExport` writes the chosen tabs, every item whose parent chain (through folders) reaches one of them, and their `childOrder`; items whose parent is gone are left out. `darkMode`, `editMode`, `activeTab` and `lastMovedItem` are not in the file; reminder history was never in it (its own localStorage key).
+- File name from `exportFileName`: `helperpage-Recipes-30 Nov 2026.json` for one tab, `helperpage-2 tabs-...` for some, `helperpage-30 Nov 2026.json` for all, with characters file systems refuse dropped. Each export records its time under `helperpage.lastExport.v1`, for the US-016 warning.
+- Tests: `tests/unit/export-import.spec.ts`, `tests/e2e/transfer.spec.ts`. The three older round-trip tests (US-008, US-010, US-012) now export through the popup and restore through "Restore whole board", which is the old import behaviour; helpers `exportTabs`, `pickImportFile`, `restoreFromFile` in `tests/e2e/helpers.ts`.
+- Files: `src/exportImport.ts` (new), `src/components/TransferModals.tsx` (new), `src/components/BurgerMenu.tsx`, `src/styles.css`, `tests/unit/export-import.spec.ts` (new), `tests/e2e/transfer.spec.ts` (new), `tests/e2e/helpers.ts`, `tests/e2e/text-size.spec.ts`, `tests/e2e/flow.spec.ts`, `tests/e2e/todo-due.spec.ts`, `scripts/test.sh`.
+
+## US-021 Import adds, never overwrites
+
+**Built.**
+- `readImportFile` parses through `migrateState` (so files from before tabs still load) and refuses anything without items or tabs with a message shown in a popup instead of `alert`.
+- The import popup lists the file's tabs, ticked, with "Add N tabs", and below it "Restore whole board from backup…", which needs a second "Replace my board" click. Restore keeps this browser's dark mode and, when it still exists, its active tab.
+- `addTabs` gives every tab and item a fresh ID (parent links and `childOrder` remapped, missing order entries filled in), names clashing tabs "Title (2)", "(3)", and renames clashing sheet IDs to `ID_2` with formulas in the imported sheets rewritten by `renameSheetInFormula` (quoted text left alone). Formulas pointing at sheets that weren't imported keep their text.
+- Before the board changes, `settlePastReminders` claims every imported reminder whose time has passed in the fired record, so the reminder check never shows them as missed; reminders still to come fire as usual.
+- There is no board-level undo, so a notice ("Added 2 tabs: ...", `role="status"`) offers "Undo import", which runs `removeTabs` on exactly the added tabs and their items. It stays until closed or used.
+- Sabotages in `--verify-fails`: settings leaking into the file, clashing titles kept, past reminders not settled, Restore without confirmation.
+- Files: as US-020.
+
+---
+
 # Backlog (not started)
 
-## US-001 Sign in with Google
+## US-016 to US-019 Encrypted sync
 
-**Planned.**
-- `@supabase/supabase-js` client created only when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set; otherwise the app runs local-only.
-- Google OAuth via `supabase.auth.signInWithOAuth({ provider: 'google' })`, redirecting back to the site's base URL (`/` locally, `/helperPage/` on Pages).
-- Sign-in UI lives in the burger menu.
-- Files: `src/supabase.ts` (new), `src/auth.tsx` (new), `src/components/BurgerMenu.tsx`, `.github/workflows/deploy.yml` (pass the two variables), `supabase/migrations/*.sql` (new).
-
-## US-002 Board syncs between devices
-
-**Planned.**
-- Tables `tabs` and `items`, each with `user_id`, `data jsonb`, `updated_at` (set by a database trigger, so device clocks don't matter) and `deleted_at` (soft delete, so stale edits can't bring a deleted row back). RLS: `user_id = auth.uid()`.
-- Item order per tab is stored on the tab row.
-- The store keeps working on local state; a sync module compares it with the last-synced snapshot, queues changed rows in localStorage, and upserts them after a 2 second pause. On load and on window focus it pulls rows changed since the last pull.
-- Per-device settings (`darkMode`, `editMode`, `activeTab`) stay out of the tables.
-- Files: `src/sync.ts` (new), `src/store.tsx`, `src/types.ts`, `src/App.tsx` (status indicator), `supabase/migrations/*.sql`.
+**Planned** (branch `feat/e2e-sync`, new Supabase project).
+- Code: 12 BIP39 English words (128 bits plus checksum) from `crypto.getRandomValues`. HKDF-SHA-256 (WebCrypto) derives the vault ID, an AES-256-GCM key and a write token from it.
+- Supabase: tables `vaults (id, write_hash, created_at)` and `rows (vault_id, row_id, ciphertext, rev, deleted)`. RLS denies all direct access; `security definer` RPC functions `load_rows(vault, since_rev)`, `save_rows(vault, write_token, rows)` and `delete_vault(vault, write_token)` check `sha256(write_token) = write_hash` with pgcrypto, set `rev` from a sequence (so device clocks don't matter) and enforce size limits. Row IDs are HMACs of the tab or item ID, so the server can't link them across vaults.
+- Sync module: diff against the last-synced snapshot, queue changed rows in localStorage, push after a 2 second pause, pull on load, focus and every 30 seconds. Tombstones keep deletions.
+- Testing: the local Supabase stack in Docker, with E2E tests driving two browser contexts and one test reading the `rows` table to check for plaintext.
+- Files (planned): `src/sync/*.ts`, `src/components/SyncModal.tsx`, `src/components/BurgerMenu.tsx`, `src/App.tsx`, `supabase/migrations/*.sql`, `.github/workflows/deploy.yml`.
 
 ## US-003 Photo item
 
@@ -171,9 +184,3 @@ Entries start as **Planned** and become **Built** as work lands.
 **Planned.**
 - Full-screen overlay with pointer-event zoom and pan (wheel, pinch, buttons), no extra library. Download fetches the original and saves it under `fileName`.
 - Files: `src/components/PhotoViewer.tsx` (new), `src/styles.css`.
-
-## US-006 Export and Import still work
-
-**Planned.**
-- Export downloads each photo and embeds it as base64 in a `photos` section of the JSON. Import accepts files with or without that section, asks before replacing, and uploads embedded photos when signed in.
-- Files: `src/components/BurgerMenu.tsx`, `src/store.tsx` (`migrateState`), `src/photoStore.ts` (new).

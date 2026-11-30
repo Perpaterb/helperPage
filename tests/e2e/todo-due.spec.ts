@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'fs';
-import { toggleEditMode, STORAGE_KEY } from './helpers';
+import { toggleEditMode, STORAGE_KEY, exportTabs, restoreFromFile } from './helpers';
 import { boardAt, row, openTask, setDue, addReminder, save, entry } from './todo-due-helpers';
 
 test.use({ timezoneId: 'UTC' });
@@ -160,12 +160,7 @@ test('US-012: due dates and reminders survive a reload and an Export then Import
   await page.reload();
   await check();
 
-  await page.locator('.burger-btn').click();
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Export JSON' }).click()
-  ]);
-  const file = await download.path();
+  const { path: file } = await exportTabs(page);
   const exported = JSON.parse(readFileSync(file!, 'utf8'));
   const todo = (Object.values(exported.items) as any[]).find(i => i.type === 'todo');
   expect(todo.data.entries[0]).toEqual(saved);
@@ -173,11 +168,6 @@ test('US-012: due dates and reminders survive a reload and an Export then Import
   await page.evaluate(k => localStorage.removeItem(k), STORAGE_KEY);
   await page.reload();
   await expect(page.locator('.todo-row')).toHaveCount(0);
-  await page.locator('.burger-btn').click();
-  const [chooser] = await Promise.all([
-    page.waitForEvent('filechooser'),
-    page.getByRole('button', { name: /Import JSON/ }).click()
-  ]);
-  await chooser.setFiles(file!);
+  await restoreFromFile(page, file);
   await check();
 });

@@ -69,3 +69,39 @@ export async function setItemHeight(page: Page, type: string, h: number) {
   await page.reload();
   await expect(page.locator('.top-bar')).toBeVisible();
 }
+
+// Exports through the menu (US-020) and returns the downloaded file's path and
+// name. With `tabs`, only those tabs are ticked; otherwise all of them.
+export async function exportTabs(page: Page, tabs?: string[]) {
+  await page.locator('.burger-btn').click();
+  await page.getByRole('button', { name: 'Export JSON…' }).click();
+  const dlg = page.locator('.modal');
+  await expect(dlg.getByRole('heading', { name: 'Export tabs' })).toBeVisible();
+  if (tabs) {
+    await dlg.getByLabel('All tabs').uncheck();
+    for (const t of tabs) await dlg.getByRole('list', { name: 'Tabs' }).getByLabel(t, { exact: true }).check();
+  }
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    dlg.getByRole('button', { name: 'Export', exact: true }).click()
+  ]);
+  return { path: (await download.path())!, name: download.suggestedFilename() };
+}
+
+// Picks a file through the menu's Import, leaving the import popup open.
+export async function pickImportFile(page: Page, path: string) {
+  await page.locator('.burger-btn').click();
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('button', { name: /Import JSON/ }).click()
+  ]);
+  await chooser.setFiles(path);
+}
+
+// Replaces the whole board with an exported file, the way a backup is restored (US-021).
+export async function restoreFromFile(page: Page, path: string) {
+  await pickImportFile(page, path);
+  await page.getByRole('button', { name: 'Restore whole board from backup…' }).click();
+  await page.getByRole('button', { name: 'Replace my board' }).click();
+  await expect(page.locator('.modal')).toHaveCount(0);
+}

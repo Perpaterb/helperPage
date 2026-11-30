@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { nanoid } from 'nanoid';
-import { useStore, migrateState } from '../store';
-import { Tab } from '../types';
+import { useStore } from '../store';
+import { AppState, Tab } from '../types';
+import { ExportModal, ImportModal, ImportNotice, MessageModal } from './TransferModals';
+import {
+  addTabs,
+  downloadExport,
+  readImportFile,
+  removeTabs,
+  restoreBoard,
+  settlePastReminders
+} from '../exportImport';
 import { EditTabModal } from './EditTabModal';
 import { resolveBg, textColorFor } from '../colors';
 
@@ -29,15 +38,13 @@ export function BurgerMenu() {
     return () => document.removeEventListener('pointerdown', handler, true);
   }, [open]);
 
+  const [exporting, setExporting] = useState(false);
+  const [importFile, setImportFile] = useState<AppState | null>(null);
+  const [importError, setImportError] = useState('');
+  const [notice, setNotice] = useState<{ tabs: string[]; titles: string[] } | null>(null);
+
   const doExport = () => {
-    const { editMode, ...rest } = state;
-    const blob = new Blob([JSON.stringify(rest, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `helperpage-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    setExporting(true);
     setOpen(false);
   };
 
@@ -47,17 +54,33 @@ export function BurgerMenu() {
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
-    if (!f) return;
-    try {
-      const text = await f.text();
-      const parsed = JSON.parse(text);
-      const merged = migrateState(parsed);
-      dispatch({ type: 'IMPORT', state: merged });
-    } catch (err) {
-      alert('Invalid JSON file');
-    }
     e.target.value = '';
     setOpen(false);
+    if (!f) return;
+    try {
+      setImportFile(readImportFile(await f.text()));
+    } catch (err) {
+      setImportError((err as Error).message);
+    }
+  };
+
+  const addFromFile = async (tabIds: string[]) => {
+    if (!importFile) return;
+    const { state: next, addedTabs } = addTabs(state, importFile, tabIds);
+    // Before the board changes, so the reminder check never sees them as missed.
+    await settlePastReminders(next, addedTabs);
+    dispatch({ type: 'IMPORT', state: { ...next, activeTab: addedTabs[0] } });
+    setNotice({ tabs: addedTabs, titles: next.tabs.filter(t => addedTabs.includes(t.id)).map(t => t.title) });
+    setImportFile(null);
+  };
+
+  const restoreFromFile = async () => {
+    if (!importFile) return;
+    const next = restoreBoard(state, importFile);
+    await settlePastReminders(next, next.tabs.map(t => t.id));
+    dispatch({ type: 'IMPORT', state: next });
+    setNotice(null);
+    setImportFile(null);
   };
 
   const handleDragStart = (idx: number) => {
@@ -105,7 +128,7 @@ export function BurgerMenu() {
             {state.editMode ? '✓ Edit mode' : 'Edit mode'}
           </button>
           <button onClick={doImport}>Import JSON…</button>
-          <button onClick={doExport}>Export JSON</button>
+          <button onClick={doExport}>Export JSON…</button>
           <button
             onClick={() => {
               dispatch({ type: 'TOGGLE_DARK' });
@@ -183,6 +206,36 @@ export function BurgerMenu() {
         style={{ display: 'none' }}
         onChange={onFile}
       />
+      {exporting && (
+        <ExportModal
+          state={state}
+          onClose={() => setExporting(false)}
+          onExport={ids => {
+            downloadExport(state, ids);
+            setExporting(false);
+          }}
+        />
+      )}
+      {importFile && (
+        <ImportModal
+          file={importFile}
+          boardTabs={state.tabs.length}
+          onAdd={addFromFile}
+          onRestore={restoreFromFile}
+          onClose={() => setImportFile(null)}
+        />
+      )}
+      {importError && <MessageModal title="Import" text={importError} onClose={() => setImportError('')} />}
+      {notice && (
+        <ImportNotice
+          titles={notice.titles}
+          onClose={() => setNotice(null)}
+          onUndo={() => {
+            dispatch({ type: 'IMPORT', state: removeTabs(state, notice.tabs) });
+            setNotice(null);
+          }}
+        />
+      )}
       {editTab && (
         <EditTabModal
           tab={state.tabs.find(t => t.id === editTab.id) || editTab}

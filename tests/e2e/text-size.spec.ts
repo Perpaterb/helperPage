@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { test, expect, Page } from '@playwright/test';
-import { openFreshBoard, toggleEditMode, savedState, STORAGE_KEY } from './helpers';
+import { openFreshBoard, toggleEditMode, savedState, STORAGE_KEY, exportTabs, restoreFromFile } from './helpers';
 import { addShape, connect, labelEdge, moveNode, typeInShape } from './flow-helpers';
 
 // Each text part, the selector that shows it, and its size before text sizes
@@ -114,13 +114,8 @@ test('US-008: sizes survive a reload and an Export then Import @smoke', async ({
   expect(await fontPx(page, '.item-todo-title')).toBeCloseTo(14 * 0.85, 1);
   expect(await fontPx(page, '.todo-text')).toBeCloseTo(13 * 1.25, 1);
 
-  // Export through the menu, wipe the board, import the file back.
-  await page.locator('.burger-btn').click();
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Export JSON' }).click()
-  ]);
-  const file = await download.path();
+  // Export through the menu, wipe the board, restore the file as a backup.
+  const { path: file } = await exportTabs(page);
   const exported = JSON.parse(readFileSync(file, 'utf8'));
   const todo = (Object.values(exported.items) as any[]).find(i => i.type === 'todo');
   expect(todo.data.textSizes).toEqual({ title: 's', entries: 'l' });
@@ -129,12 +124,7 @@ test('US-008: sizes survive a reload and an Export then Import @smoke', async ({
   await page.reload();
   await expect(page.locator('.item-todo')).toHaveCount(0);
 
-  await page.locator('.burger-btn').click();
-  const [chooser] = await Promise.all([
-    page.waitForEvent('filechooser'),
-    page.getByRole('button', { name: /Import JSON/ }).click()
-  ]);
-  await chooser.setFiles(file!);
+  await restoreFromFile(page, file);
   await expect(page.locator('.item-todo')).toHaveCount(1);
   expect(await fontPx(page, '.item-todo-title')).toBeCloseTo(14 * 0.85, 1);
   expect(await fontPx(page, '.todo-text')).toBeCloseTo(13 * 1.25, 1);
