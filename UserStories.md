@@ -127,7 +127,7 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] Ready-made choices: at the due time, 5 min, 15 min, 30 min, 1 hour, 1 day, 1 week before
 - [x] A custom choice: a number plus minutes, hours, days or weeks before
 - [x] Reminders need a due date; without one the reminder section explains that and is disabled. For a due date with no time, reminders count back from 09:00 on that day
-- [x] When a reminder comes due, a popup shows the task, its list and its board tab, with Mark done and Dismiss; several due at once share one popup, one row per task
+- [x] ~~When a reminder comes due, a popup shows the task, its list and its board tab, with Mark done and Dismiss; several due at once share one popup, one row per task~~ Replaced by the reminders drop-down in US-022 (02 Dec 2026)
 - [x] Each reminder goes off once: not again after a reload, and not in a second browser tab that has HelperPage open
 - [x] Reminders for tasks already done don't go off
 - [x] Reminders that came due while the page was closed show on the next open, marked "missed"
@@ -221,6 +221,36 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 
 - [x] "Change code" makes a new code and vault, encrypts everything again and deletes the old vault; other browsers then say the code has changed and ask for the new one
 - [x] "Delete synced copy" removes everything from Supabase after a confirmation, keeping this browser's copy
+
+## US-022 Reminders drop-down (replaces the reminder popup)
+
+*As a user, I want reminders that go off to land in a drop-down in the top bar, so they don't interrupt what I'm doing.*
+
+- [ ] A bell button is always at the top right of the bar
+- [ ] The drop-down lists only reminders that have gone off and haven't been dismissed, oldest first
+- [ ] Rows read `1st reminder for {tab}/{list}/{task}`, `2nd reminder for ...`, numbered in time order for that task; a task with one reminder says `Reminder for ...`
+- [ ] Under each row: when it went off, the due date, and "Missed" if it went off while the page was closed
+- [ ] **Dismiss** removes that reminder; **Mark done** ticks the task, which removes all its reminders
+- [ ] Clicking a row takes you to the task, as in US-023
+- [ ] Empty, it says "No reminders"
+- [ ] The bell shows how many reminders are listed
+- [ ] When a reminder goes off the drop-down opens by itself, with no dark backdrop and without taking the cursor, so typing or dragging carries on
+- [ ] It closes from the bell, its × button, or a click anywhere else on the page
+- [ ] Kept from US-013: the system notification when the tab isn't in view; a reminder goes off in one browser tab only, and not again after a reload
+- [ ] Reminders not yet dismissed are still listed after a reload
+
+## US-023 Due dates drop-down
+
+*As a user, I want one place listing every task with a due date, in date order.*
+
+- [ ] A calendar button is always beside the bell
+- [ ] It lists every task that isn't done and has a due date, sorted by due date and time, under headings that only show when something is in them: **Overdue** (in red), **Today**, **Tomorrow**, **This week** (up to Sunday; weeks start on Monday), **This month**, **Later**
+- [ ] Rows read `{tab}/{list}/{task}`, with the due date (`28 Jun 2026, 14:30`) and **Mark done**
+- [ ] Clicking a row closes the drop-down, switches to that tab, scrolls to the list and briefly highlights the task
+- [ ] Empty, it says "No due dates"
+- [ ] The calendar button shows how many tasks are overdue
+- [ ] It opens and closes like the bell
+- [ ] Only one drop-down is open at a time: opening one closes the other, including when a reminder opens the bell by itself
 
 ---
 

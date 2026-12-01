@@ -173,6 +173,15 @@ Entries start as **Planned** and become **Built** as work lands.
 - **Not covered**: the SQL can't be sabotaged by `--verify-fails`, because the database is built from the working tree before each sabotaged copy; its rules are tested directly through the API instead. Two tabs of the same browser both sync, which is harmless but doubles the requests.
 - Files: `src/sync/crypto.ts`, `src/sync/rows.ts`, `src/sync/api.ts`, `src/sync/engine.ts`, `src/sync/SyncCenter.tsx` (all new), `src/vite-env.d.ts` (new), `src/store.tsx` (`SYNC_APPLY`), `src/App.tsx`, `src/components/BurgerMenu.tsx`, `src/styles.css`, `supabase/migrations/0001_encrypted_sync.sql` (new), `tests/supabase/00-roles.sql`, `tests/supabase/gateway.conf` (new), `tests/e2e/sync.spec.ts`, `tests/e2e/sync-helpers.ts`, `tests/unit/sync.spec.ts` (new), `scripts/test.sh`, `playwright.config.ts`, `.github/workflows/deploy.yml`, `.gitignore`, `package.json`, `package-lock.json`.
 
+## US-022 and US-023 Reminders and due dates drop-downs
+
+**Planned.**
+- `src/todo/TopBarAlerts.tsx` (new): the bell and calendar buttons and their drop-downs, with one `open` state so only one shows. Panels are absolutely positioned under the buttons, so the top bar's tab measuring (which skips floating elements since the new-tab fix) is unaffected. Outside clicks close a panel via a `pointerdown` listener that never cancels the click, so the click still does what it was aimed at.
+- `src/todo/ReminderCenter.tsx`: keeps the firing logic (claim under a Web Lock, missed after 2 minutes, system notification), but instead of a `Modal` it adds claimed reminders to a stored list (`helperpage.reminders.alerts.v1`, key to time gone off and missed) and asks the bell to open. Dismiss removes from the list; other tabs follow through the `storage` event. Only reminders that are still on the board and whose task isn't done are shown. A separate list (rather than reusing the fired record) so reminders that went off before this change don't all appear at once.
+- `src/todo/agenda.ts` (new): pure helpers: reminder rows with ordinals, due rows with their section (from `overdueAt`, calendar days, Monday-start weeks), the `{tab}/{list}/{task}` path (walking parents up to the tab).
+- `src/App.tsx`: renders the buttons beside the dark mode toggle and provides "show task": clears the search, switches tab, scrolls to the entry (`data-entry-id` on to-do rows) and flashes it.
+- Tests: `tests/e2e/todo-reminders.spec.ts` (the popup tests move to the bell), `tests/e2e/agenda.spec.ts` (new), `tests/unit/agenda.spec.ts` (new).
+
 ---
 
 # Backlog (not started)
