@@ -171,11 +171,13 @@ test('US-021: imported due dates and reminders come across; ones already past do
   ]);
   await expect(page.locator('.todo-row', { hasText: 'Book hall' })).toHaveClass(/overdue/);
 
-  const reminders = page.locator('.modal', { has: page.locator('.reminder-popup') });
+  // The reminders drop-down (US-022): nothing goes off for the past one.
+  const reminders = page.getByRole('region', { name: 'Reminders list' });
   await page.clock.runFor(60_000);
   await expect(reminders).toHaveCount(0);
+  await expect(page.getByTestId('reminder-count')).toHaveCount(0);
   await page.clock.runFor(31 * 60_000);
-  await expect(reminders.locator('.reminder-popup-row')).toHaveCount(1);
+  await expect(reminders.locator('.alert-row')).toHaveCount(1);
   await expect(reminders).toContainText('Buy cake');
   await expect(reminders.locator('.reminder-missed')).toHaveCount(0);
 });

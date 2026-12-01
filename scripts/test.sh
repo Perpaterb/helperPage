@@ -6,6 +6,8 @@
 #   ./scripts/test.sh --grep US-005   # extra args go to `playwright test`
 #   ./scripts/test.sh --verify-fails  # breaks features one at a time in a
 #                                     # throwaway copy; each must turn its tests red
+#   VERIFY_ONLY=US-022 ./scripts/test.sh --verify-fails   # only sabotages whose
+#                                     # line contains this text
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -48,6 +50,15 @@ src/sync/engine.ts|s/} else if (myHash !== (snapHash ?? GONE)/} else if (myHash 
 src/sync/engine.ts|s/data: await encryptRow(keys, id, /data: btoa(/|US-018: the database holds only encrypted
 src/sync/SyncCenter.tsx|s/if (wrong !== undefined) {/if (wrong === -1) {/|US-016: turning on sync
 src/sync/SyncCenter.tsx|s/history.replaceState(/console.debug(/|US-017: the link and QR code
+src/todo/ReminderCenter.tsx|s/fire.current();/void 0;/|US-022: a reminder that goes off opens
+src/todo/ReminderCenter.tsx|s/useState<Stored>(readAlerts)/useState<Stored>({})/|US-022: every reminder that went off
+src/todo/ReminderCenter.tsx|s/if (e.key === ALERTS_KEY)/if (e.key === ALERTS_KEY + 1)/|US-013: with two browser tabs
+src/todo/agenda.ts|s/siblings.indexOf(r) + 1/siblings.length/|US-022: every reminder that went off
+src/todo/TopBarAlerts.tsx|s/contains(e.target as Node)) setOpen(null)/contains(e.target as Node)) void 0/|US-022: a reminder going off never takes
+src/todo/TopBarAlerts.tsx|s/aria-label="Reminders list"/aria-label="Reminders list" tabIndex={-1} ref={el => el?.focus()}/|US-022: a reminder going off never takes
+src/todo/TopBarAlerts.tsx|s/const overdue = due.filter(/const overdue = due.slice(1).filter(/|US-023: every task
+src/todo/agenda.ts|s/(7 - n.getDay()) % 7/(6 - n.getDay() + 7) % 7/|US-023: 
+src/App.tsx|s/dispatch({ type: .SET_ACTIVE_TAB., id: tab.id })/void 0/|US-023: clicking a row
 src/sync/SyncCenter.tsx|s/await deleteVault(cfg!, old.vaultId, old.writeToken);/await [cfg, old.vaultId, old.writeToken];/|US-019: change code'
 
 # A local stand-in for the Supabase project, for the sync tests (US-016 to
@@ -93,6 +104,7 @@ COPY='mkdir -p /work && cd /src && tar --exclude=./node_modules --exclude=./dist
 if [ "$VERIFY" = 1 ]; then
   failed=0
   while IFS='|' read -r file expr grep_for; do
+    if [ -n "${VERIFY_ONLY:-}" ] && [[ "$file|$expr|$grep_for" != *"$VERIFY_ONLY"* ]]; then continue; fi
     set +e
     docker run --rm --ipc=host "${STACK_ENV[@]}" -v "$PWD":/src:ro "$IMAGE" bash -c "
       set -e

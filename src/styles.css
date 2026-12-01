@@ -287,6 +287,8 @@ body {
 @media (max-width: 480px) {
   .theme-toggle { display: none; }
   .top-bar-spacer { display: none; }
+  /* Room for a tab beside the due dates and reminders buttons */
+  .search { min-width: 100px; }
 }
 
 .new-cat-bar {
@@ -2055,7 +2057,7 @@ body {
   cursor: not-allowed;
 }
 .modal-footer button.primary,
-.reminder-popup-actions button.primary {
+.alert-row-actions button.primary {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
@@ -2084,7 +2086,7 @@ body {
   border-radius: 6px;
   font-size: 14px;
 }
-.reminder-popup {
+.alert-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -2092,7 +2094,7 @@ body {
   flex-direction: column;
   gap: 10px;
 }
-.reminder-popup-row {
+.alert-row {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2100,15 +2102,15 @@ body {
   padding-bottom: 10px;
   border-bottom: 1px solid var(--card-border);
 }
-.reminder-popup-row:last-child {
+.alert-row:last-child {
   border-bottom: 0;
   padding-bottom: 0;
 }
-.reminder-popup-text {
+.alert-row-text {
   flex: 1;
   min-width: 180px;
 }
-.reminder-popup-text .muted {
+.alert-row-text .muted {
   color: var(--muted);
   font-size: 13px;
 }
@@ -2122,11 +2124,11 @@ body {
   font-weight: 600;
   vertical-align: middle;
 }
-.reminder-popup-actions {
+.alert-row-actions {
   display: flex;
   gap: 6px;
 }
-.reminder-popup-actions button {
+.alert-row-actions button {
   padding: 6px 12px;
   border-radius: 6px;
   border: 1px solid var(--card-border);
@@ -2268,4 +2270,120 @@ body {
   flex-direction: column;
   gap: 6px;
   line-height: 1.4;
+}
+
+/* Reminders and due dates drop-downs (US-022, US-023) */
+.topbar-alerts {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.alert-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--fg);
+  font-size: 18px;
+  cursor: pointer;
+}
+.alert-btn.open {
+  border-color: var(--accent);
+}
+.alert-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.alert-count.overdue {
+  background: var(--overdue);
+}
+.alert-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 900;
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: var(--shadow-strong);
+}
+.alert-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.alert-panel-head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.alert-empty {
+  margin: 4px 0;
+  color: var(--muted);
+}
+.alert-section + .alert-section {
+  margin-top: 12px;
+}
+.alert-section h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.alert-section.overdue h4,
+.alert-section.overdue .alert-due {
+  color: var(--overdue);
+}
+.alert-due {
+  font-size: 13px;
+  color: var(--muted);
+}
+.alert-row {
+  cursor: pointer;
+  border-radius: 6px;
+}
+.alert-row:hover,
+.alert-row:focus-visible {
+  background: var(--bg);
+}
+.alert-row-text strong {
+  word-break: break-word;
+}
+.todo-row.todo-flash {
+  animation: todo-flash 2.4s ease-out;
+}
+@media (max-width: 480px) {
+  .alert-btn {
+    width: 36px;
+    font-size: 16px;
+  }
+}
+@keyframes todo-flash {
+  0%,
+  40% {
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
 }

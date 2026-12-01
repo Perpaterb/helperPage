@@ -10,7 +10,7 @@ async function measure(page: Page) {
     return {
       tabs: document.querySelectorAll('.all-tabs .tab-btn').length,
       search: r('.search'),
-      toggle: r('.theme-toggle'),
+      alerts: r('.topbar-alerts'),
       burger: r('.burger-btn'),
       scrollW: document.documentElement.scrollWidth
     };
@@ -30,9 +30,9 @@ test('top bar: search slides right, then shrinks, before tabs hide', async ({ pa
   await seedTabs(page, names(8));
   let m = await measure(page);
   expect(m.tabs).toBe(8);
-  // Pushed up against the theme toggle: only the two 8px bar gaps either
-  // side of the (now zero-width) spacer remain.
-  expect(Math.round(m.toggle.left - m.search.right)).toBe(16);
+  // Pushed up against the due dates and reminders buttons: only the two 8px
+  // bar gaps either side of the (now zero-width) spacer remain.
+  expect(Math.round(m.alerts.left - m.search.right)).toBe(16);
 
   await seedTabs(page, names(20));
   m = await measure(page);
@@ -59,4 +59,14 @@ test('top bar: tabs still show after adding a tab and closing its Edit tab popup
     await expect(page.locator('.all-tabs .tab-btn')).toHaveText(['Home', 'Work', 'Shop']);
     await expect(page.locator('.all-tabs .tab-btn.active')).toHaveText('Shop');
   }
+});
+
+test('top bar: on a phone the due dates and reminders buttons still leave room for a tab, with no sideways scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await seedTabs(page, ['Home', 'Work']);
+  await expect(page.getByRole('button', { name: /^Due dates/ })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: /^Reminders/ })).toBeInViewport({ ratio: 1 });
+  const m = await measure(page);
+  expect(m.tabs).toBeGreaterThanOrEqual(1);
+  expect(m.scrollW).toBe(390);
 });

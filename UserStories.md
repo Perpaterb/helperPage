@@ -222,35 +222,35 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] "Change code" makes a new code and vault, encrypts everything again and deletes the old vault; other browsers then say the code has changed and ask for the new one
 - [x] "Delete synced copy" removes everything from Supabase after a confirmation, keeping this browser's copy
 
-## US-022 Reminders drop-down (replaces the reminder popup)
+## US-022 Reminders drop-down (replaces the reminder popup) (done)
 
 *As a user, I want reminders that go off to land in a drop-down in the top bar, so they don't interrupt what I'm doing.*
 
-- [ ] A bell button is always at the top right of the bar
-- [ ] The drop-down lists only reminders that have gone off and haven't been dismissed, oldest first
-- [ ] Rows read `1st reminder for {tab}/{list}/{task}`, `2nd reminder for ...`, numbered in time order for that task; a task with one reminder says `Reminder for ...`
-- [ ] Under each row: when it went off, the due date, and "Missed" if it went off while the page was closed
-- [ ] **Dismiss** removes that reminder; **Mark done** ticks the task, which removes all its reminders
-- [ ] Clicking a row takes you to the task, as in US-023
-- [ ] Empty, it says "No reminders"
-- [ ] The bell shows how many reminders are listed
-- [ ] When a reminder goes off the drop-down opens by itself, with no dark backdrop and without taking the cursor, so typing or dragging carries on
-- [ ] It closes from the bell, its × button, or a click anywhere else on the page
-- [ ] Kept from US-013: the system notification when the tab isn't in view; a reminder goes off in one browser tab only, and not again after a reload
-- [ ] Reminders not yet dismissed are still listed after a reload
+- [x] A bell button is always at the top right of the bar
+- [x] The drop-down lists only reminders that have gone off and haven't been dismissed, oldest first
+- [x] Rows read `1st reminder for {tab}/{list}/{task}`, `2nd reminder for ...`, numbered in time order for that task; a task with one reminder says `Reminder for ...`
+- [x] Under each row: when it went off, the due date, and "Missed" if it went off while the page was closed
+- [x] **Dismiss** removes that reminder; **Mark done** ticks the task, which removes all its reminders
+- [x] Clicking a row takes you to the task, as in US-023
+- [x] Empty, it says "No reminders"
+- [x] The bell shows how many reminders are listed
+- [x] When a reminder goes off the drop-down opens by itself, with no dark backdrop and without taking the cursor, so typing or dragging carries on
+- [x] It closes from the bell, its × button, or a click anywhere else on the page
+- [x] Kept from US-013: the system notification when the tab isn't in view; a reminder goes off in one browser tab only, and not again after a reload
+- [x] Reminders not yet dismissed are still listed after a reload
 
-## US-023 Due dates drop-down
+## US-023 Due dates drop-down (done)
 
 *As a user, I want one place listing every task with a due date, in date order.*
 
-- [ ] A calendar button is always beside the bell
-- [ ] It lists every task that isn't done and has a due date, sorted by due date and time, under headings that only show when something is in them: **Overdue** (in red), **Today**, **Tomorrow**, **This week** (up to Sunday; weeks start on Monday), **This month**, **Later**
-- [ ] Rows read `{tab}/{list}/{task}`, with the due date (`28 Jun 2026, 14:30`) and **Mark done**
-- [ ] Clicking a row closes the drop-down, switches to that tab, scrolls to the list and briefly highlights the task
-- [ ] Empty, it says "No due dates"
-- [ ] The calendar button shows how many tasks are overdue
-- [ ] It opens and closes like the bell
-- [ ] Only one drop-down is open at a time: opening one closes the other, including when a reminder opens the bell by itself
+- [x] A calendar button is always beside the bell
+- [x] It lists every task that isn't done and has a due date, sorted by due date and time, under headings that only show when something is in them: **Overdue** (in red), **Today**, **Tomorrow**, **This week** (up to Sunday; weeks start on Monday), **This month**, **Later**
+- [x] Rows read `{tab}/{list}/{task}`, with the due date (`28 Jun 2026, 14:30`) and **Mark done**
+- [x] Clicking a row closes the drop-down, switches to that tab, scrolls to the list and briefly highlights the task
+- [x] Empty, it says "No due dates"
+- [x] The calendar button shows how many tasks are overdue
+- [x] It opens and closes like the bell
+- [x] Only one drop-down is open at a time: opening one closes the other, including when a reminder opens the bell by itself
 
 ---
 

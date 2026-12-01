@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
-import { TodoData } from '../types';
-import { recordStep } from '../history';
-import { Modal } from '../components/Modal';
 import { formatDue } from './due';
 import { PendingReminder, claim, collectReminders } from './reminders';
+import { Alerts, taskPath } from './agenda';
 
 // More than two minutes late when first seen (the page was closed, or the computer
 // was asleep) and a reminder is shown as missed.
@@ -12,15 +10,47 @@ const MISSED_MS = 120_000;
 // Re-check at least this often, so a timer delayed by sleep can't stall reminders.
 const MAX_WAIT_MS = 60_000;
 
-type Shown = PendingReminder & { missed: boolean };
+// Reminders that have gone off and haven't been dismissed (US-022), kept per
+// browser so they're still listed after a reload. Separate from the record of
+// which reminders have gone off, so reminders from before the drop-down don't
+// all appear at once.
+export const ALERTS_KEY = 'helperpage.reminders.alerts.v1';
+const PRUNE_MS = 30 * 86_400_000;
 
-// Mounted once for the whole board: watches every to-do list on every tab and
-// shows reminders as they come due.
-export function ReminderCenter() {
-  const { state, dispatch } = useStore();
-  const [shown, setShown] = useState<Shown[]>([]);
+type Stored = Record<string, { missed: boolean; firedAt: number }>;
+
+function readAlerts(): Stored {
+  try {
+    return JSON.parse(localStorage.getItem(ALERTS_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function writeAlerts(a: Stored) {
+  try {
+    localStorage.setItem(ALERTS_KEY, JSON.stringify(a));
+  } catch {
+    // Storage full or blocked: the list still works until a reload.
+  }
+}
+
+// Watches every to-do list on every tab. When reminders come due it adds them
+// to the list and calls onFire (the bell opens); with the page out of view it
+// also sends a system notification if allowed.
+export function useReminderAlerts(onFire: () => void) {
+  const { state } = useStore();
+  const [stored, setStored] = useState<Stored>(readAlerts);
   const handled = useRef(new Set<string>());
   const [tick, setTick] = useState(0);
+  const fire = useRef(onFire);
+  fire.current = onFire;
+
+  const update = useCallback((change: (a: Stored) => Stored) => {
+    const next = change(readAlerts());
+    writeAlerts(next);
+    setStored(next);
+  }, []);
 
   useEffect(() => {
     const all = collectReminders(state);
@@ -33,108 +63,70 @@ export function ReminderCenter() {
         dueNow.map(r => r.key),
         live
       ).then(mine => {
-        const got = dueNow.filter(r => mine.includes(r.key)).map(r => ({ ...r, missed: now - r.at > MISSED_MS }));
+        const got = dueNow.filter(r => mine.includes(r.key));
         if (!got.length) return;
-        setShown(s => [...s, ...got.filter(g => !s.some(x => x.key === g.key))]);
-        systemNotify(got);
+        update(a => {
+          const next = { ...a };
+          const t = Date.now();
+          for (const k of Object.keys(next)) if (!live.has(k) && t - next[k].firedAt > PRUNE_MS) delete next[k];
+          for (const r of got) next[r.key] = { missed: now - r.at > MISSED_MS, firedAt: t };
+          return next;
+        });
+        fire.current();
+        systemNotify(got, now, r => taskPath(state, r.itemId, r.text));
       });
     }
     const next = Math.min(...all.filter(r => !r.done && r.at > now).map(r => r.at));
     if (!isFinite(next)) return;
     const t = window.setTimeout(() => setTick(n => n + 1), Math.min(next - now, MAX_WAIT_MS));
     return () => window.clearTimeout(t);
-  }, [state, tick]);
+  }, [state, tick, update]);
 
   useEffect(() => {
     const fn = () => setTick(n => n + 1);
+    // Another browser tab dismissed or added one.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === ALERTS_KEY) setStored(readAlerts());
+    };
     document.addEventListener('visibilitychange', fn);
     window.addEventListener('focus', fn);
+    window.addEventListener('storage', onStorage);
     return () => {
       document.removeEventListener('visibilitychange', fn);
       window.removeEventListener('focus', fn);
+      window.removeEventListener('storage', onStorage);
     };
   }, []);
 
-  // A task ticked, edited or deleted since its reminder went off leaves the popup.
-  const entryOf = (r: Shown) => {
-    const item = state.items[r.itemId];
-    if (!item || item.type !== 'todo') return null;
-    return (item.data as TodoData).entries.find(e => e.id === r.entryId) || null;
-  };
-  const visible = shown.filter(r => {
-    const e = entryOf(r);
-    return e && !e.done && e.due === r.due;
-  });
-
-  if (!visible.length) return null;
-  const rows = latestPerTask(visible);
-
-  // Dismissing a task clears every reminder of it that has gone off.
-  const taskOf = (r: Shown) => r.itemId + ':' + r.entryId;
-  const dismiss = (r: Shown) => setShown(s => s.filter(x => taskOf(x) !== taskOf(r)));
-  const markDone = (r: Shown) => {
-    const item = state.items[r.itemId];
-    const data = item.data as TodoData;
-    recordStep(r.itemId, data);
-    dispatch({
-      type: 'UPDATE_ITEM_DATA',
-      id: r.itemId,
-      data: { ...data, entries: data.entries.map(e => (e.id === r.entryId ? { ...e, done: true } : e)) }
-    });
-    dismiss(r);
-  };
-
-  return (
-    <Modal
-      title={rows.length === 1 ? 'Reminder' : `${rows.length} reminders`}
-      onClose={() => setShown([])}
-    >
-      <ul className="reminder-popup" aria-label="Reminders">
-        {rows.map(r => (
-          <li key={r.key} className="reminder-popup-row">
-            <div className="reminder-popup-text">
-              <strong>{entryOf(r)!.text}</strong>
-              {r.missed && <span className="reminder-missed">Missed</span>}
-              <div className="muted">Due {formatDue(r.due)}</div>
-              <div className="muted">
-                {r.listTitle}
-                {r.tabTitle ? `, on the ${r.tabTitle} tab` : ''}
-              </div>
-            </div>
-            <div className="reminder-popup-actions">
-              <button className="primary" onClick={() => markDone(r)} aria-label={`Mark done: ${r.text}`}>
-                Mark done
-              </button>
-              <button onClick={() => dismiss(r)} aria-label={`Dismiss: ${r.text}`}>
-                Dismiss
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </Modal>
+  const alerts: Alerts = stored;
+  const dismiss = useCallback(
+    (keys: string[]) =>
+      update(a => {
+        const next = { ...a };
+        for (const k of keys) delete next[k];
+        return next;
+      }),
+    [update]
   );
+  return { alerts, dismiss };
 }
 
-// Several reminders of one task due at once (say "1 day before" missed while
-// the page was closed, and "15 minutes before" now) show as one row: the latest.
-function latestPerTask(list: Shown[]) {
-  const by = new Map<string, Shown>();
-  for (const r of list) {
-    const k = r.itemId + ':' + r.entryId;
-    const cur = by.get(k);
-    if (!cur || r.at > cur.at) by.set(k, r);
-  }
-  return list.filter(r => by.get(r.itemId + ':' + r.entryId) === r);
-}
-
-function systemNotify(list: Shown[]) {
+function systemNotify(list: PendingReminder[], now: number, pathOf: (r: PendingReminder) => string) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   if (document.visibilityState === 'visible') return;
-  for (const r of latestPerTask(list)) {
+  // Several reminders of one task at once (say one missed while the page was
+  // closed, and one now) send one notification: the latest.
+  const latest = new Map<string, PendingReminder>();
+  for (const r of list) {
+    const k = r.itemId + ':' + r.entryId;
+    const cur = latest.get(k);
+    if (!cur || r.at > cur.at) latest.set(k, r);
+  }
+  for (const r of latest.values()) {
     try {
-      const n = new Notification(`${r.missed ? 'Missed reminder' : 'Reminder'}: ${r.text}`, {
-        body: `Due ${formatDue(r.due)}. ${r.listTitle}${r.tabTitle ? `, on the ${r.tabTitle} tab` : ''}`,
+      const missed = now - r.at > MISSED_MS;
+      const n = new Notification(`${missed ? 'Missed reminder' : 'Reminder'}: ${r.text}`, {
+        body: `Due ${formatDue(r.due)}. ${pathOf(r)}`,
         tag: r.key
       });
       n.onclick = () => {

@@ -1,10 +1,14 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page, BrowserContext } from '@playwright/test';
 import { addItem, openFreshBoard, setItemHeight } from './helpers';
 import { at, boardAt, row, openTask, setDue, addReminder, save, entry } from './todo-due-helpers';
 
 test.use({ timezoneId: 'UTC' });
 
-const reminderPopup = (page: Page) => page.locator('.modal', { has: page.locator('.reminder-popup') });
+// The bell in the top bar and its drop-down (US-022).
+const bell = (page: Page) => page.getByRole('button', { name: /^Reminders/ });
+const panel = (page: Page) => page.getByRole('region', { name: 'Reminders list' });
+const labels = (page: Page) => panel(page).locator('.alert-row strong');
+const count = (page: Page) => page.getByTestId('reminder-count');
 
 // One task due at `time` on 1 Dec 2026 with these reminders.
 async function taskWithReminders(page: Page, text: string, time: string | undefined, reminders: string[]) {
@@ -70,34 +74,43 @@ test('US-013: add ready-made and custom reminders, remove one, and no duplicates
   await expect(row(page, 'Exam').locator('.todo-due')).toHaveText('⏰ 1 Dec 2026, 09:00');
 });
 
-test('US-013: a reminder pops up when due, once, with Mark done and Dismiss @smoke', async ({ page }) => {
+test('US-022: a reminder that goes off opens the bell drop-down, once, with Mark done and Dismiss @smoke', async ({ page }) => {
   await boardAt(page, '2026-12-01T10:00:00Z', ['Pick up kids']);
   await taskWithReminders(page, 'Pick up kids', '12:00', ['1 hour before', 'At the due time']);
+  // The bell is always there, even before anything goes off.
+  await expect(bell(page)).toBeVisible();
+  await expect(count(page)).toHaveCount(0);
 
   await page.clock.runFor('58:00'); // 10:58
-  await expect(reminderPopup(page)).toHaveCount(0);
+  await expect(panel(page)).toHaveCount(0);
   await page.clock.runFor('03:00'); // 11:01
-  const pop = reminderPopup(page);
-  await expect(pop).toBeVisible();
-  await expect(pop.getByRole('heading', { name: 'Reminder', exact: true })).toBeVisible();
-  await expect(pop).toContainText('Pick up kids');
-  await expect(pop).toContainText('Due 1 Dec 2026, 12:00');
-  await expect(pop).toContainText('To-do, on the Home tab');
-  await expect(pop.locator('.reminder-missed')).toHaveCount(0);
-  await pop.getByRole('button', { name: 'Dismiss: Pick up kids' }).click();
-  await expect(reminderPopup(page)).toHaveCount(0);
+  await expect(panel(page)).toBeVisible();
+  await expect(page.locator('.modal-backdrop')).toHaveCount(0);
+  await expect(labels(page)).toHaveText(['1st reminder for Home/To-do/Pick up kids']);
+  await expect(panel(page)).toContainText('Went off 1 Dec 2026, 11:00');
+  await expect(panel(page)).toContainText('Due 1 Dec 2026, 12:00');
+  await expect(panel(page).locator('.reminder-missed')).toHaveCount(0);
+  await expect(count(page)).toHaveText('1');
+  await panel(page).getByRole('button', { name: 'Dismiss: 1st reminder for Home/To-do/Pick up kids' }).click();
+  await expect(panel(page).locator('.alert-row')).toHaveCount(0);
+  await expect(panel(page)).toContainText('No reminders');
+  await expect(count(page)).toHaveCount(0);
 
   // It doesn't come back after a reload.
   await page.reload();
   await expect(page.locator('.todo-row')).toHaveCount(1);
   await page.clock.runFor('10:00');
-  await expect(reminderPopup(page)).toHaveCount(0);
+  await expect(panel(page)).toHaveCount(0);
+  await bell(page).click();
+  await expect(panel(page)).toContainText('No reminders');
+  await bell(page).click();
+  await expect(panel(page)).toHaveCount(0);
 
   // The second one, at the due time. Mark done ticks the task.
   await page.clock.runFor('50:00'); // 12:01
-  await expect(reminderPopup(page)).toBeVisible();
-  await reminderPopup(page).getByRole('button', { name: 'Mark done: Pick up kids' }).click();
-  await expect(reminderPopup(page)).toHaveCount(0);
+  await expect(labels(page)).toHaveText(['2nd reminder for Home/To-do/Pick up kids']);
+  await panel(page).getByRole('button', { name: 'Mark done: 2nd reminder for Home/To-do/Pick up kids' }).click();
+  await expect(panel(page).locator('.alert-row')).toHaveCount(0);
   await expect(row(page, 'Pick up kids')).toHaveClass(/done/);
   expect((await entry(page, 'Pick up kids')).done).toBe(true);
   // ...and the list's Undo reverses it.
@@ -105,27 +118,56 @@ test('US-013: a reminder pops up when due, once, with Mark done and Dismiss @smo
   await expect(row(page, 'Pick up kids')).not.toHaveClass(/done/);
 });
 
-test('US-013: several reminders due together share one popup; done tasks stay quiet', async ({ page }) => {
+test('US-022: every reminder that went off is listed, oldest first and numbered per task; done tasks stay quiet; the list survives a reload', async ({ page }) => {
   await boardAt(page, '2026-12-01T08:00:00Z', ['Gym', 'Lunch', 'Already done']);
-  // Two of Gym's reminders are due by the time of the check: still one row for Gym.
   await taskWithReminders(page, 'Gym', '09:00', ['30 minutes before', '15 minutes before']);
   await taskWithReminders(page, 'Lunch', '09:00', ['15 minutes before']);
   await taskWithReminders(page, 'Already done', '09:00', ['15 minutes before']);
   await row(page, 'Already done').getByRole('checkbox').check();
 
   await page.clock.runFor('46:00'); // 08:46
-  const pop = reminderPopup(page);
-  await expect(pop.getByRole('heading', { name: '2 reminders' })).toBeVisible();
-  await expect(pop.locator('.reminder-popup-row')).toHaveCount(2);
-  await expect(pop).not.toContainText('Already done');
-  await expect(pop.locator('.reminder-popup-row', { hasText: 'Gym' })).toHaveCount(1);
-  await pop.getByRole('button', { name: 'Dismiss: Gym' }).click();
-  await expect(pop.getByRole('heading', { name: 'Reminder', exact: true })).toBeVisible();
-  await expect(pop.locator('.reminder-popup-row')).toHaveCount(1);
-  await expect(pop).toContainText('Lunch');
-  // The close button dismisses everything left.
-  await pop.getByTitle('Close').click();
-  await expect(reminderPopup(page)).toHaveCount(0);
+  await expect(labels(page)).toHaveText([
+    '1st reminder for Home/To-do/Gym',
+    '2nd reminder for Home/To-do/Gym',
+    'Reminder for Home/To-do/Lunch'
+  ]);
+  await expect(count(page)).toHaveText('3');
+  await panel(page).getByRole('button', { name: 'Dismiss: 1st reminder for Home/To-do/Gym' }).click();
+  await expect(labels(page)).toHaveText(['2nd reminder for Home/To-do/Gym', 'Reminder for Home/To-do/Lunch']);
+
+  // Closing the drop-down keeps what's in it.
+  await panel(page).getByTitle('Close').click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(count(page)).toHaveText('2');
+  await page.reload();
+  await expect(count(page)).toHaveText('2');
+  await bell(page).click();
+  await expect(labels(page)).toHaveText(['2nd reminder for Home/To-do/Gym', 'Reminder for Home/To-do/Lunch']);
+  // Ticking the task on the board takes its reminders off the list.
+  await row(page, 'Gym').getByRole('checkbox').check();
+  await bell(page).click();
+  await expect(labels(page)).toHaveText(['Reminder for Home/To-do/Lunch']);
+});
+
+test('US-022: a reminder going off never takes the cursor; a click elsewhere closes the drop-down and still does its job', async ({ page }) => {
+  await boardAt(page, '2026-12-01T10:00:00Z', ['Call mum', 'Buy bread']);
+  await taskWithReminders(page, 'Call mum', '10:30', ['15 minutes before']);
+
+  const input = page.getByPlaceholder('Add task…');
+  await input.click();
+  await input.pressSequentially('Half way');
+  await page.clock.runFor('16:00'); // 10:16
+  await expect(panel(page)).toBeVisible();
+  // Still typing into the same box.
+  await expect(input).toBeFocused();
+  await page.keyboard.type(' through');
+  await expect(input).toHaveValue('Half way through');
+
+  // Ticking a task closes the drop-down and ticks the task.
+  await row(page, 'Buy bread').getByRole('checkbox').click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(row(page, 'Buy bread')).toHaveClass(/done/);
+  await expect(count(page)).toHaveText('1');
 });
 
 test('US-013: reminders that came due while the page was closed show as missed on the next open', async ({ page }) => {
@@ -140,11 +182,11 @@ test('US-013: reminders that came due while the page was closed show as missed o
   await page.goto('about:blank');
   await page.clock.setSystemTime(at('2026-12-02T15:00:00Z'));
   await page.goto('./');
-  const pop = reminderPopup(page);
-  await expect(pop).toBeVisible();
-  await expect(pop).toContainText('Water plants');
-  await expect(pop.locator('.reminder-missed')).toHaveText('Missed');
-  await expect(pop).toContainText('Due 2 Dec 2026');
+  await expect(panel(page)).toBeVisible();
+  await expect(labels(page)).toHaveText(['Reminder for Home/To-do/Water plants']);
+  await expect(panel(page).locator('.reminder-missed')).toHaveText('Missed');
+  await expect(panel(page)).toContainText('Went off 2 Dec 2026, 09:00');
+  await expect(panel(page)).toContainText('Due 2 Dec 2026');
 });
 
 test('US-013: the 09:00 rule and a moved due date: reminders go off again for the new date', async ({ page }) => {
@@ -152,55 +194,27 @@ test('US-013: the 09:00 rule and a moved due date: reminders go off again for th
   await taskWithReminders(page, 'Report', undefined, ['1 hour before']);
 
   await page.clock.runFor('59:00'); // 07:59
-  await expect(reminderPopup(page)).toHaveCount(0);
+  await expect(panel(page)).toHaveCount(0);
   await page.clock.runFor('02:00'); // 08:01, an hour before 09:00
-  await expect(reminderPopup(page)).toBeVisible();
-  await reminderPopup(page).getByRole('button', { name: 'Dismiss: Report' }).click();
+  await expect(panel(page)).toBeVisible();
+  await panel(page).getByRole('button', { name: 'Dismiss: Reminder for Home/To-do/Report' }).click();
+  await panel(page).getByTitle('Close').click();
 
   await openTask(page, 'Report');
   await setDue(page, 2, 'Dec', 2026, '08:30');
   await save(page);
   await page.clock.runFor('23:00:00'); // 07:01 on 2 Dec
-  await expect(reminderPopup(page)).toHaveCount(0);
+  await expect(panel(page)).toHaveCount(0);
   await page.clock.runFor('30:00'); // 07:31
-  await expect(reminderPopup(page)).toBeVisible();
-  await expect(reminderPopup(page)).toContainText('Due 2 Dec 2026, 08:30');
-});
-
-test('US-013: with two browser tabs open, each reminder pops up in only one of them', async ({ context }) => {
-  await context.clock.install({ time: at('2026-12-01T10:00:00Z') });
-  const a = await context.newPage();
-  await openFreshBoard(a);
-  await addItem(a, /To-do/);
-  await setItemHeight(a, 'todo', 8);
-  for (const t of ['One', 'Two']) {
-    await a.getByPlaceholder('Add task…').fill(t);
-    await a.getByPlaceholder('Add task…').press('Enter');
-  }
-  await taskWithReminders(a, 'One', '10:30', ['15 minutes before']);
-  await taskWithReminders(a, 'Two', '10:30', ['5 minutes before']);
-
-  const b = await context.newPage();
-  await b.goto('./');
-  await expect(b.locator('.todo-row')).toHaveCount(2);
-
-  await context.clock.runFor('40:00');
-  const seen = async () => {
-    const out: string[] = [];
-    for (const p of [a, b]) out.push(...(await p.locator('.reminder-popup-row strong').allTextContents()));
-    return out.sort();
-  };
-  await expect.poll(seen).toEqual(['One', 'Two']);
-  // Give the other tab a further minute of checks: still only one of each.
-  await context.clock.runFor('01:00');
-  expect(await seen()).toEqual(['One', 'Two']);
+  await expect(panel(page)).toBeVisible();
+  await expect(panel(page)).toContainText('Due 2 Dec 2026, 08:30');
 });
 
 // The operating system's notification can't be seen from a test, so the
 // browser's Notification API is replaced with a recorder, and page visibility
 // is controlled from the test.
-async function fakeNotifications(page: Page) {
-  await page.addInitScript(() => {
+async function fakeNotifications(target: Page | BrowserContext) {
+  await target.addInitScript(() => {
     const w = window as any;
     w.__shown = [];
     w.__hidden = false;
@@ -224,6 +238,53 @@ async function fakeNotifications(page: Page) {
   });
 }
 
+const hide = (page: Page) =>
+  page.evaluate(() => {
+    (window as any).__hidden = true;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+
+test('US-013: with two browser tabs open, each reminder goes off in only one of them; both bells list it', async ({ context }) => {
+  await fakeNotifications(context);
+  await context.clock.install({ time: at('2026-12-01T10:00:00Z') });
+  const a = await context.newPage();
+  await openFreshBoard(a);
+  await addItem(a, /To-do/);
+  await setItemHeight(a, 'todo', 8);
+  for (const t of ['One', 'Two']) {
+    await a.getByPlaceholder('Add task…').fill(t);
+    await a.getByPlaceholder('Add task…').press('Enter');
+  }
+  await openTask(a, 'One');
+  await a.getByRole('button', { name: 'Allow system notifications' }).click();
+  await a.getByRole('button', { name: 'Cancel' }).click();
+  await taskWithReminders(a, 'One', '10:30', ['15 minutes before']);
+  await taskWithReminders(a, 'Two', '10:30', ['5 minutes before']);
+
+  const b = await context.newPage();
+  await b.goto('./');
+  await expect(b.locator('.todo-row')).toHaveCount(2);
+  await b.evaluate(() => (window as any).Notification.requestPermission());
+  await hide(a);
+  await hide(b);
+
+  await context.clock.runFor('40:00');
+  const sent = async () => {
+    const out: string[] = [];
+    for (const p of [a, b]) out.push(...(await p.evaluate(() => (window as any).__shown.map((n: any) => n.title))));
+    return out.sort();
+  };
+  await expect.poll(sent).toEqual(['Reminder: One', 'Reminder: Two']);
+  // Give the other tab a further minute of checks: still only one of each.
+  await context.clock.runFor('01:00');
+  expect(await sent()).toEqual(['Reminder: One', 'Reminder: Two']);
+  // Both tabs list both, and a dismissal in one shows in the other.
+  for (const p of [a, b]) await expect(count(p)).toHaveText('2');
+  if (!(await panel(a).isVisible())) await bell(a).click();
+  await panel(a).getByRole('button', { name: 'Dismiss: Reminder for Home/To-do/One' }).click();
+  await expect(count(b)).toHaveText('1');
+});
+
 test('US-013: once allowed, a reminder also sends a system notification when the tab is not in view', async ({ page }) => {
   await fakeNotifications(page);
   await boardAt(page, '2026-12-01T10:00:00Z', ['Meeting', 'Standup']);
@@ -234,20 +295,17 @@ test('US-013: once allowed, a reminder also sends a system notification when the
   await taskWithReminders(page, 'Meeting', '11:00', ['30 minutes before']);
   await taskWithReminders(page, 'Standup', '12:00', ['30 minutes before']);
 
-  // In view: the popup only.
+  // In view: the drop-down only.
   await page.clock.runFor('31:00'); // 10:31
-  await expect(reminderPopup(page)).toContainText('Meeting');
+  await expect(panel(page)).toContainText('Meeting');
   expect(await page.evaluate(() => (window as any).__shown)).toEqual([]);
-  await reminderPopup(page).getByRole('button', { name: 'Dismiss: Meeting' }).click();
+  await panel(page).getByRole('button', { name: 'Dismiss: Reminder for Home/To-do/Meeting' }).click();
 
-  // Not in view: the popup waits for you and a system notification goes out.
-  await page.evaluate(() => {
-    (window as any).__hidden = true;
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
+  // Not in view: the drop-down waits for you and a system notification goes out.
+  await hide(page);
   await page.clock.runFor('01:00:00'); // 11:31
   await expect.poll(() => page.evaluate(() => (window as any).__shown)).toEqual([
-    { title: 'Reminder: Standup', body: 'Due 1 Dec 2026, 12:00. To-do, on the Home tab' }
+    { title: 'Reminder: Standup', body: 'Due 1 Dec 2026, 12:00. Home/To-do/Standup' }
   ]);
-  await expect(reminderPopup(page)).toContainText('Standup');
+  await expect(panel(page)).toContainText('Standup');
 });

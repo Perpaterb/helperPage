@@ -139,6 +139,7 @@ export function TodoItem({
         {data.entries.map((e, idx) => (
           <div
             key={e.id}
+            data-entry-id={e.id}
             ref={el => (rowRefs.current[idx] = el)}
             className={
               'todo-row' +

@@ -5,7 +5,8 @@ import { BurgerMenu } from './components/BurgerMenu';
 import { Container } from './components/Container';
 import { slotsForWidth, effectiveSlotPx, isMobileDevice } from './layout';
 import { resolveBg, textColorFor } from './colors';
-import { ReminderCenter } from './todo/ReminderCenter';
+import { TopBarAlerts } from './todo/TopBarAlerts';
+import { tabOf } from './todo/agenda';
 import { SyncProvider } from './sync/SyncCenter';
 
 const LONG_PRESS_MS = 500;
@@ -21,6 +22,34 @@ function AppShell() {
   const longPressTimer = useRef<number | null>(null);
   const longPressTarget = useRef<'slot' | 'blank' | null>(null);
   const longPressSlot = useRef<{ x: number; y: number } | null>(null);
+
+  // From the reminders and due dates drop-downs (US-022, US-023): switch to
+  // the task's tab, scroll to it and briefly highlight it. The search is
+  // cleared so it can't be hiding the list.
+  const showTask = useCallback(
+    (itemId: string, entryId: string) => {
+      setQuery('');
+      const tab = tabOf(state, itemId);
+      if (tab && tab.id !== state.activeTab) dispatch({ type: 'SET_ACTIVE_TAB', id: tab.id });
+      let tries = 0;
+      const find = () => {
+        const el = document.querySelector<HTMLElement>(
+          `[data-item-id="${CSS.escape(itemId)}"] [data-entry-id="${CSS.escape(entryId)}"]`
+        );
+        if (!el) {
+          if (tries++ < 40) window.setTimeout(find, 50);
+          return;
+        }
+        el.scrollIntoView({ block: 'center' });
+        el.classList.remove('todo-flash');
+        void el.offsetWidth; // restart the animation if it's already showing
+        el.classList.add('todo-flash');
+        window.setTimeout(() => el.classList.remove('todo-flash'), 2500);
+      };
+      window.setTimeout(find, 0);
+    },
+    [state, dispatch]
+  );
 
   useEffect(() => {
     const measure = () => {
@@ -129,7 +158,10 @@ function AppShell() {
       if (!bar || !measurer) return;
       const cs = getComputedStyle(bar);
       const gap = parseFloat(cs.columnGap || cs.gap) || 0;
-      let available = bar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - SEARCH_MIN;
+      // The search box's smallest width, from the CSS (smaller on phones).
+      const search = bar.querySelector<HTMLElement>('.search');
+      const searchMin = (search && parseFloat(getComputedStyle(search).minWidth)) || SEARCH_MIN;
+      let available = bar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - searchMin;
       let shown = 0;
       for (const child of Array.from(bar.children) as HTMLElement[]) {
         if (child === measurer || child.getClientRects().length === 0) continue;
@@ -196,6 +228,7 @@ function AppShell() {
           onChange={e => setQuery(e.target.value)}
         />
         <div className="top-bar-spacer" />
+        <TopBarAlerts showTask={showTask} />
         <label className="theme-toggle" title={state.darkMode ? 'Switch to light' : 'Switch to dark'}>
           <span className="theme-icon">{state.darkMode ? '☾' : '☀'}</span>
           <input
@@ -227,7 +260,6 @@ function AppShell() {
           <Container slotCount={slotCount} searchQuery={query} slotPx={slotPx} />
         </div>
       </div>
-      <ReminderCenter />
     </div>
   );
 }
