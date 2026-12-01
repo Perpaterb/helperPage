@@ -42,3 +42,21 @@ test('top bar: search slides right, then shrinks, before tabs hide', async ({ pa
   expect(Math.round(m.burger.width)).toBe(40);
   expect(m.scrollW).toBe(1400);
 });
+
+test('top bar: tabs still show after adding a tab and closing its Edit tab popup', async ({ page }) => {
+  for (const close of ['×', 'Escape', 'Enter']) {
+    await seedTabs(page, ['Home', 'Work']);
+    await page.locator('.burger-btn').click();
+    await page.getByRole('button', { name: '+ New tab' }).click();
+    const popup = page.locator('.modal');
+    await expect(popup).toBeVisible();
+    // The tabs stay shown while the popup is open, and follow the new title.
+    await popup.getByLabel('Title').fill('Shop');
+    await expect(page.locator('.all-tabs .tab-btn')).toHaveText(['Home', 'Work', 'Shop']);
+    if (close === '×') await popup.getByTitle('Close').click();
+    else await popup.getByLabel('Title').press(close);
+    await expect(popup).toHaveCount(0);
+    await expect(page.locator('.all-tabs .tab-btn')).toHaveText(['Home', 'Work', 'Shop']);
+    await expect(page.locator('.all-tabs .tab-btn.active')).toHaveText('Shop');
+  }
+});

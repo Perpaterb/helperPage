@@ -133,6 +133,10 @@ function AppShell() {
       let shown = 0;
       for (const child of Array.from(bar.children) as HTMLElement[]) {
         if (child === measurer || child.getClientRects().length === 0) continue;
+        // Popups opened from the bar (such as Edit tab) float over the page
+        // and take no room in it; counting them hid every tab.
+        const pos = getComputedStyle(child).position;
+        if (pos === 'fixed' || pos === 'absolute') continue;
         shown++;
         if (child.classList.contains('all-tabs') || child.classList.contains('search') || child.classList.contains('top-bar-spacer')) continue;
         available -= child.offsetWidth;
