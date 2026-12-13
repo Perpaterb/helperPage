@@ -52,26 +52,79 @@ export function codeProblem(text: string): string | null {
 export const codeWords = (code: string) => tidyWords(code).split(' ');
 
 export async function deriveKeys(code: string): Promise<SyncKeys> {
-  const entropy = mnemonicToEntropy(tidyWords(code), wordlist);
+  return keysFrom(mnemonicToEntropy(tidyWords(code), wordlist), SALT);
+}
+
+// Vault ID, write token and keys from a code's random bits. The salt keeps
+// board codes and shared tab codes apart: the same bits give different vaults.
+async function keysFrom(entropy: Uint8Array, salt: Uint8Array): Promise<SyncKeys> {
   const base = await crypto.subtle.importKey('raw', entropy as BufferSource, 'HKDF', false, ['deriveBits', 'deriveKey']);
   const bits = (info: string) =>
-    crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: SALT, info: enc.encode(info) }, base, 256);
+    crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: salt as BufferSource, info: enc.encode(info) }, base, 256);
   const [vault, token] = await Promise.all([bits('vault id'), bits('write token')]);
   const aes = await crypto.subtle.deriveKey(
-    { name: 'HKDF', hash: 'SHA-256', salt: SALT, info: enc.encode('row encryption') },
+    { name: 'HKDF', hash: 'SHA-256', salt: salt as BufferSource, info: enc.encode('row encryption') },
     base,
     { name: 'AES-GCM', length: 256 },
     false,
     ['encrypt', 'decrypt']
   );
   const rowKey = await crypto.subtle.deriveKey(
-    { name: 'HKDF', hash: 'SHA-256', salt: SALT, info: enc.encode('row id') },
+    { name: 'HKDF', hash: 'SHA-256', salt: salt as BufferSource, info: enc.encode('row id') },
     base,
     { name: 'HMAC', hash: 'SHA-256', length: 256 },
     false,
     ['sign']
   );
   return { vaultId: hex(vault), writeToken: hex(token), aes, rowKey };
+}
+
+// Shared tab codes (US-024): 10 words from the same list. 10 x 11 = 110 bits:
+// 104 random bits (13 bytes) and a 6 bit checksum, the first 6 bits of the
+// SHA-256 of those bytes. Not a BIP39 length, so it can't be mistaken for a
+// board code, and the different salt keeps the vaults apart anyway.
+export const SHARE_WORDS = 10;
+const SHARE_SALT = enc.encode('helperpage shared tab v1');
+
+async function checksum6(bytes: Uint8Array) {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource))[0] >> 2;
+}
+
+function bitsToWords(bytes: Uint8Array, check: number) {
+  let bits = '';
+  for (const b of bytes) bits += b.toString(2).padStart(8, '0');
+  bits += check.toString(2).padStart(6, '0');
+  const out: string[] = [];
+  for (let i = 0; i < bits.length; i += 11) out.push(wordlist[parseInt(bits.slice(i, i + 11), 2)]);
+  return out.join(' ');
+}
+
+function wordsToBits(words: string[]) {
+  const bits = words.map(w => wordlist.indexOf(w).toString(2).padStart(11, '0')).join('');
+  const bytes = new Uint8Array(13);
+  for (let i = 0; i < 13; i++) bytes[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
+  return { bytes, check: parseInt(bits.slice(104), 2) };
+}
+
+export async function newShareCode(): Promise<string> {
+  const bytes = crypto.getRandomValues(new Uint8Array(13));
+  return bitsToWords(bytes, await checksum6(bytes));
+}
+
+// Why a typed shared tab code can't be used, or null when it can.
+export async function shareCodeProblem(text: string): Promise<string | null> {
+  const words = tidyWords(text).split(' ').filter(Boolean);
+  if (words.length === 12) return "That's a 12 word board sync code. A shared tab code is 10 words.";
+  if (words.length !== SHARE_WORDS) return `A shared tab code is 10 words; this has ${words.length}.`;
+  const unknown = words.filter(w => !wordlist.includes(w));
+  if (unknown.length) return `Not a code word: ${unknown.join(', ')}. Check the spelling.`;
+  const { bytes, check } = wordsToBits(words);
+  if ((await checksum6(bytes)) !== check) return "Those words don't make a valid code. Check for a word in the wrong place.";
+  return null;
+}
+
+export async function deriveShareKeys(code: string): Promise<SyncKeys> {
+  return keysFrom(wordsToBits(tidyWords(code).split(' ')).bytes, SHARE_SALT);
 }
 
 export async function rowIdFor(keys: SyncKeys, key: string) {

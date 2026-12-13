@@ -42,7 +42,8 @@ function itemsOnTabs(state: Pick<AppState, 'items' | 'tabs'>, tabIds: Set<string
 // The chosen tabs and everything on them. Per-browser settings stay out.
 export function buildExport(state: AppState, tabIds: string[]): ExportFile {
   const chosen = new Set(tabIds);
-  const tabs = state.tabs.filter(t => chosen.has(t.id));
+  // A shared tab goes out as an ordinary tab, without its code (US-027).
+  const tabs = state.tabs.filter(t => chosen.has(t.id)).map(({ share: _share, ...t }) => t);
   const items = itemsOnTabs(state, chosen);
   const ids = new Set(items.map(i => i.id));
   const childOrder: Record<string, string[]> = {};
@@ -99,7 +100,7 @@ export function readImportFile(text: string): AppState {
 }
 
 // "Recipes" taken gives "Recipes (2)", then "Recipes (3)".
-function freeTitle(title: string, taken: Set<string>) {
+export function freeTitle(title: string, taken: Set<string>) {
   if (!taken.has(title)) return title;
   for (let n = 2; ; n++) {
     const t = `${title} (${n})`;
@@ -125,7 +126,8 @@ export function addTabs(
   const newTabs = tabs.map(t => {
     const title = freeTitle(t.title, taken);
     taken.add(title);
-    return { ...t, id: map.get(t.id)!, title };
+    const { share: _share, ...plain } = t; // copies are never shared tabs
+    return { ...plain, id: map.get(t.id)!, title };
   });
   const newItems = { ...state.items };
   const copies: Item[] = [];
@@ -208,7 +210,8 @@ export function removeTabs(state: AppState, tabIds: string[]): AppState {
 // Restore: the file becomes the board. This browser keeps its own settings.
 export function restoreBoard(state: AppState, file: AppState): AppState {
   const active = file.tabs.some(t => t.id === state.activeTab) ? state.activeTab : file.tabs[0].id;
-  return { ...emptyState(), ...file, activeTab: active, darkMode: state.darkMode, editMode: false };
+  const tabs = file.tabs.map(({ share: _share, ...t }) => t); // never shared (US-027)
+  return { ...emptyState(), ...file, tabs, activeTab: active, darkMode: state.darkMode, editMode: false };
 }
 
 // Reminders on these tabs whose time has passed count as gone off, so an

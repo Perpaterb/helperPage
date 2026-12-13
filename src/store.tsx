@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useReducer } from 'react';
 import { nanoid } from 'nanoid';
 import { AppState, Item, ItemType, Tab, emptyState, SizePos, DEFAULT_TAB_ID, SheetData } from './types';
 import { defaultFlowData } from './flow/model';
-import { RowChange, applyRows } from './sync/rows';
+import { RowChange, applyRows, sharedTabIds, tabOfItem } from './sync/rows';
 import { DEFAULT_COLS, DEFAULT_ROWS, nextSheetId, renameSheetInFormula, sameSheetId } from './sheet/refs';
 
 const STORAGE_KEY = 'helperpage.state.v1';
@@ -22,6 +22,7 @@ type Action =
   | { type: 'SYNC_APPLY'; changes: RowChange[] }
   | { type: 'ADD_TAB'; id: string }
   | { type: 'DELETE_TAB'; id: string }
+  | { type: 'DROP_TAB_ITEMS'; id: string }
   | { type: 'UPDATE_TAB'; id: string; patch: Partial<Tab> }
   | { type: 'SET_ACTIVE_TAB'; id: string }
   | { type: 'REORDER_TABS'; tabs: Tab[] }
@@ -87,8 +88,16 @@ function reducer(state: AppState, action: Action): AppState {
       const oldId = (it.data as SheetData).sheetId;
       if (oldId === action.sheetId) return state;
       const items = { ...state.items };
+      // Only formulas that can see this sheet (US-026): a shared tab's own
+      // sheets for one in a shared tab, plus my own board's; never another
+      // shared tab, and never a shared tab for one of my own sheets.
+      const shared = sharedTabIds(state);
+      const tabOfIt = tabOfItem(state, it) ?? '';
+      const from = shared.has(tabOfIt) ? tabOfIt : null;
       for (const other of Object.values(state.items)) {
         if (other.type !== 'sheet') continue;
+        const otherTab = tabOfItem(state, other) ?? '';
+        if (shared.has(otherTab) && otherTab !== from) continue;
         const d = other.data as SheetData;
         let changed = false;
         const cells: Record<string, string> = {};
@@ -153,6 +162,7 @@ function reducer(state: AppState, action: Action): AppState {
       const newItems = { ...state.items };
       const tabItems = state.childOrder[delId] || [];
       for (const itemId of tabItems) delete newItems[itemId];
+      for (const it of Object.values(state.items)) if (it.parentId === delId) delete newItems[it.id];
       const newOrder = { ...state.childOrder };
       delete newOrder[delId];
       // Switch active tab if needed
@@ -164,6 +174,24 @@ function reducer(state: AppState, action: Action): AppState {
         childOrder: newOrder,
         activeTab: newActive
       };
+    }
+    case 'DROP_TAB_ITEMS': {
+      // Items left behind by a shared tab that went away in another browser.
+      if (state.tabs.some(t => t.id === action.id)) return state;
+      const items = { ...state.items };
+      const childOrder = { ...state.childOrder };
+      const gone = new Set([action.id]);
+      for (let more = true; more; ) {
+        more = false;
+        for (const it of Object.values(items)) {
+          if (!gone.has(it.parentId)) continue;
+          gone.add(it.id);
+          delete items[it.id];
+          more = true;
+        }
+      }
+      for (const id of gone) delete childOrder[id];
+      return { ...state, items, childOrder };
     }
     case 'UPDATE_TAB': {
       return {

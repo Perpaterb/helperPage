@@ -9,7 +9,7 @@
 import { AppState } from '../types';
 import { SyncKeys, decryptRow, encryptRow, rowIdFor } from './crypto';
 import { ServerError, SyncConfig, describeError, pull, save } from './api';
-import { RowChange, Rows, hashOf, stateToRows } from './rows';
+import { RowChange, Rows, boardRows, hashOf } from './rows';
 
 export const SYNC_KEY = 'helperpage.sync.v1';
 const GONE = '-'; // hash of a deleted row
@@ -68,7 +68,26 @@ export type SyncStatus =
   | { kind: 'saved' }
   | { kind: 'offline' }
   | { kind: 'error'; message: string }
-  | { kind: 'gone' };
+  | { kind: 'gone' }
+  | { kind: 'moved' }; // a shared tab whose code was changed (US-028)
+
+// What one engine keeps in step: the board (US-018) or one shared tab (US-026).
+export interface EngineOptions {
+  rowsOf: (s: AppState) => Rows;
+  saveRecord: (r: SyncRecord) => void;
+  pushDelay: number;
+  // Checked every second: true pulls every FAST_POLL_MS, false every POLL_MS.
+  fast?: () => boolean;
+  // Only these pulled rows are applied (a shared tab only takes its own).
+  accept?: (c: RowChange) => RowChange | null;
+  // False once there's nothing to sync (a shared tab that left the board):
+  // the engine stops rather than reading the missing rows as deletes.
+  live?: (s: AppState) => boolean;
+}
+export const FAST_POLL_MS = 3000;
+export const SHARED_PUSH_DELAY_MS = 500;
+
+export const boardOptions: EngineOptions = { rowsOf: boardRows, saveRecord: writeRecord, pushDelay: PUSH_DELAY_MS };
 
 interface Payload {
   k: string; // row key
@@ -103,6 +122,7 @@ export class SyncEngine {
   private again = false;
   private stopped = false;
   private poll: number;
+  private lastPull = 0;
   private wake = () => this.syncSoon(0);
   private onVisible = () => {
     if (document.visibilityState === 'visible') this.syncSoon(0);
@@ -114,13 +134,17 @@ export class SyncEngine {
     record: SyncRecord,
     private getState: () => AppState,
     private apply: (changes: RowChange[]) => void,
-    private onStatus: (s: SyncStatus) => void
+    private onStatus: (s: SyncStatus) => void,
+    private opts: EngineOptions = boardOptions
   ) {
     this.rec = record;
     window.addEventListener('focus', this.wake);
     window.addEventListener('online', this.wake);
     document.addEventListener('visibilitychange', this.onVisible);
-    this.poll = window.setInterval(() => this.syncSoon(0), POLL_MS);
+    this.poll = window.setInterval(() => {
+      const every = this.opts.fast?.() && document.visibilityState === 'visible' ? FAST_POLL_MS : POLL_MS;
+      if (Date.now() - this.lastPull >= every - 500 && !this.busy && this.timer == null) this.syncSoon(0);
+    }, 1000);
     this.syncSoon(0);
   }
 
@@ -136,8 +160,9 @@ export class SyncEngine {
   // The board changed here: show "Saving…" and send it after a short pause.
   changed() {
     if (this.stopped) return;
+    if (this.opts.live && !this.opts.live(this.getState())) return this.stop();
     if (this.pending().length) this.onStatus({ kind: 'saving' });
-    this.syncSoon(PUSH_DELAY_MS);
+    this.syncSoon(this.opts.pushDelay);
   }
 
   private syncSoon(ms: number) {
@@ -161,6 +186,7 @@ export class SyncEngine {
         if (!(await this.pullChanges())) return;
         // Let React apply what was pulled before reading the board to push.
         await new Promise(r => setTimeout(r, 0));
+        if (this.opts.live && !this.opts.live(this.getState())) return this.stop();
         await this.pushChanges();
       } while (this.again && !this.stopped);
       if (!this.stopped) this.onStatus(this.pending().length ? { kind: 'saving' } : { kind: 'saved' });
@@ -184,11 +210,11 @@ export class SyncEngine {
   }
 
   private save() {
-    if (!this.stopped) writeRecord(this.rec);
+    if (!this.stopped) this.opts.saveRecord(this.rec);
   }
 
   // Row keys whose local JSON differs from what was last synced.
-  private pending(rows = stateToRows(this.getState())) {
+  private pending(rows = this.opts.rowsOf(this.getState())) {
     const out: string[] = [];
     for (const [k, json] of rows) if (this.rec.snap[k]?.[0] !== hashOf(json)) out.push(k);
     for (const [k, [h]] of Object.entries(this.rec.snap)) if (h !== GONE && !rows.has(k)) out.push(k);
@@ -197,8 +223,9 @@ export class SyncEngine {
 
   // Returns false when the vault is gone (its code was changed or it was deleted).
   private async pullChanges(): Promise<boolean> {
+    this.lastPull = Date.now();
     const byId = new Map<string, string>();
-    const local = stateToRows(this.getState());
+    const local = this.opts.rowsOf(this.getState());
     for (const k of new Set([...local.keys(), ...Object.keys(this.rec.snap)])) byId.set(await this.idOf(k), k);
     const changes: RowChange[] = [];
     for (;;) {
@@ -223,6 +250,12 @@ export class SyncEngine {
           this.ids.set(key, r.id);
         }
         if (!key) continue; // a deleted row this browser never had
+        if (key === 'moved' && json != null) {
+          // A shared tab whose code was changed: this copy is no longer used.
+          this.onStatus({ kind: 'moved' });
+          this.stop();
+          return false;
+        }
         const mine = local.get(key);
         const snapHash = this.rec.snap[key]?.[0];
         const myHash = mine == null ? GONE : hashOf(mine);
@@ -243,12 +276,13 @@ export class SyncEngine {
       if (!res.more) break;
     }
     this.save();
-    if (changes.length) this.apply(changes);
+    const accepted = this.opts.accept ? changes.map(this.opts.accept).filter((c): c is RowChange => !!c) : changes;
+    if (accepted.length) this.apply(accepted);
     return true;
   }
 
   private async pushChanges() {
-    const rows = stateToRows(this.getState());
+    const rows = this.opts.rowsOf(this.getState());
     const keys = this.pending(rows);
     if (!keys.length) return;
     let bytes = 0;
@@ -285,8 +319,10 @@ export class SyncEngine {
 // Encrypts and saves the whole board to a vault (a new code, or a changed
 // one) and returns the record to sync on from. Throws if any part fails, so a
 // code is only reported as working once the server has everything.
-export async function uploadBoard(cfg: SyncConfig, keys: SyncKeys, code: string, state: AppState): Promise<SyncRecord> {
-  const rows = stateToRows(state);
+export const uploadBoard = (cfg: SyncConfig, keys: SyncKeys, code: string, state: AppState) =>
+  uploadRows(cfg, keys, code, boardRows(state));
+
+export async function uploadRows(cfg: SyncConfig, keys: SyncKeys, code: string, rows: Rows): Promise<SyncRecord> {
   let bytes = 0;
   for (const json of rows.values()) bytes += json.length;
   if (bytes * 1.4 > MAX_BYTES) throw new ServerError('vault_too_big');
@@ -306,4 +342,27 @@ export async function uploadBoard(cfg: SyncConfig, keys: SyncKeys, code: string,
     });
   }
   return rec;
+}
+
+// Empties a shared tab's old vault after its code changed (US-028): every row
+// is deleted and a single `moved` row tells other people to ask for the new
+// code. The vault itself stays, so they can tell "changed" from "deleted".
+export async function markMoved(cfg: SyncConfig, keys: SyncKeys) {
+  const all: { id: string; rev: number }[] = [];
+  let since = 0;
+  for (;;) {
+    const res = await pull(cfg, keys.vaultId, since);
+    if (!res.exists) return;
+    for (const r of res.rows || []) {
+      since = Math.max(since, r.rev);
+      if (r.data != null) all.push({ id: r.id, rev: r.rev });
+    }
+    if (!res.more) break;
+  }
+  const movedId = await rowIdFor(keys, 'moved');
+  const out: { id: string; base: number; data: string | null }[] = all
+    .filter(r => r.id !== movedId)
+    .map(r => ({ id: r.id, base: r.rev, data: null }));
+  out.push({ id: movedId, base: 0, data: await encryptRow(keys, movedId, JSON.stringify({ k: 'moved', j: '{}' } satisfies Payload)) });
+  for (let i = 0; i < out.length; i += BATCH) await save(cfg, keys.vaultId, keys.writeToken, out.slice(i, i + BATCH));
 }

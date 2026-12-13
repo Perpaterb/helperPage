@@ -59,8 +59,14 @@ src/todo/TopBarAlerts.tsx|s/aria-label="Reminders list"/aria-label="Reminders li
 src/todo/TopBarAlerts.tsx|s/const overdue = due.filter(/const overdue = due.slice(1).filter(/|US-023: every task
 src/todo/agenda.ts|s/(7 - n.getDay()) % 7/(6 - n.getDay() + 7) % 7/|US-023: 
 src/App.tsx|s/dispatch({ type: .SET_ACTIVE_TAB., id: tab.id })/void 0/|US-023: clicking a row
-src/sync/SyncCenter.tsx|s/await deleteVault(cfg!, old.vaultId, old.writeToken);/await [cfg, old.vaultId, old.writeToken];/|US-019: change code'
-
+src/sync/SyncCenter.tsx|s/await deleteVault(cfg!, old.vaultId, old.writeToken);/await [cfg, old.vaultId, old.writeToken];/|US-019: change code
+src/sync/crypto.ts|s/if ((await checksum6(bytes)) !== check)/if (false)/|US-025: joining checks
+src/sync/rows.ts|s/if (tab \&\& shared.has(tab)) {/if (false) {/|US-027: the board code brings
+src/sync/engine.ts|s/export const FAST_POLL_MS = 3000;/export const FAST_POLL_MS = 30000;/|US-026: changes show for the other person
+src/exportImport.ts|s/.map(({ share: _share, ...t }) => t);/;/|US-027: export saves
+src/sheet/scope.ts|s/if (scope !== OWN) return sheets.filter(i => tabOfItem(state, i) === scope);//|US-026: formulas in a shared tab
+src/sync/ShareTab.tsx|s/      history.replaceState(null, ., location.pathname + location.search);//|US-025: a share link
+src/sync/ShareTab.tsx|s/await markMoved(cfg, oldKeys);/void oldKeys;/|US-028: changing the code'
 # A local stand-in for the Supabase project, for the sync tests (US-016 to
 # US-019): Postgres with the real migration files, PostgREST (what Supabase's
 # Data API runs on) and a gateway that checks the API key as Supabase does.

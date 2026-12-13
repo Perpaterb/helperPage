@@ -17,6 +17,55 @@ export function stateToRows(s: AppState): Rows {
   return rows;
 }
 
+// Tabs whose contents live in a shared tab vault (US-024).
+export const sharedTabIds = (s: Pick<AppState, 'tabs'>) => new Set(s.tabs.filter(t => t.share).map(t => t.id));
+
+// The tab an item sits on, following folders up (older boards can have items
+// whose parent is a folder); null when its parent is gone.
+export function tabOfItem(s: Pick<AppState, 'items' | 'tabs'>, item: Pick<Item, 'parentId'>): string | null {
+  let parent = item.parentId;
+  for (let hops = 0; hops < 100; hops++) {
+    if (s.tabs.some(t => t.id === parent)) return parent;
+    const up = s.items[parent];
+    if (!up) return null;
+    parent = up.parentId;
+  }
+  return null;
+}
+
+// The board vault's rows: everything except what's inside shared tabs. A
+// shared tab's own row stays, with its code (US-027).
+export function boardRows(s: AppState): Rows {
+  const shared = sharedTabIds(s);
+  const rows = stateToRows(s);
+  if (!shared.size) return rows;
+  for (const it of Object.values(s.items)) {
+    const tab = tabOfItem(s, it);
+    if (tab && shared.has(tab)) {
+      rows.delete('item:' + it.id);
+      rows.delete('order:' + it.id); // a folder's own child order
+    }
+  }
+  for (const id of shared) rows.delete('order:' + id);
+  return rows;
+}
+
+// A shared tab vault's rows: a fixed `meta` row, the tab's items and its
+// item order. The tab's name, colour and place stay with each person.
+export function sharedRows(s: AppState, tabId: string): Rows {
+  const rows: Rows = new Map();
+  const tab = s.tabs.find(t => t.id === tabId);
+  if (!tab?.share) return rows;
+  rows.set('meta', JSON.stringify({ tabId, name: tab.share.name }));
+  for (const it of Object.values(s.items)) {
+    if (tabOfItem(s, it) !== tabId) continue;
+    rows.set('item:' + it.id, JSON.stringify(it));
+    if (s.childOrder[it.id]) rows.set('order:' + it.id, JSON.stringify(s.childOrder[it.id]));
+  }
+  rows.set('order:' + tabId, JSON.stringify(s.childOrder[tabId] || []));
+  return rows;
+}
+
 export interface RowChange {
   key: string;
   json: string | null; // null: the row was deleted

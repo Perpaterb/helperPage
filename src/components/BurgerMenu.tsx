@@ -3,6 +3,7 @@ import { nanoid } from 'nanoid';
 import { useStore } from '../store';
 import { AppState, Tab } from '../types';
 import { useSync } from '../sync/SyncCenter';
+import { SharedIcon, useShare } from '../sync/ShareTab';
 import { ExportModal, ImportModal, ImportNotice, MessageModal } from './TransferModals';
 import {
   addTabs,
@@ -18,6 +19,7 @@ import { resolveBg, textColorFor } from '../colors';
 export function BurgerMenu() {
   const { state, dispatch } = useStore();
   const sync = useSync();
+  const share = useShare();
   const [open, setOpen] = useState(false);
   const [editTab, setEditTab] = useState<Tab | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -184,6 +186,7 @@ export function BurgerMenu() {
                       style={{ background: bg, color: fg }}
                     />
                     <span className="burger-tab-title">{tab.title}</span>
+                    {tab.share && <SharedIcon status={share.statusOf(tab.id)} />}
                   </button>
                   <button
                     className="burger-tab-edit"
@@ -209,6 +212,17 @@ export function BurgerMenu() {
           >
             + New tab
           </button>
+          {share.available && (
+            <button
+              className="burger-tab-add"
+              onClick={() => {
+                setOpen(false);
+                share.join();
+              }}
+            >
+              + Add shared tab…
+            </button>
+          )}
         </div>
       )}
       <input

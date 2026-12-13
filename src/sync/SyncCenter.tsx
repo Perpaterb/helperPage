@@ -42,6 +42,20 @@ const hasBoard = (s: AppState) => Object.keys(s.items).length > 0 || s.tabs.leng
 const errorText = (e: unknown) =>
   e instanceof ServerError ? describeError(e.code) : "Couldn't reach the sync server. Check the connection and try again.";
 
+// The board vault holds no shared tab contents (US-027): a shared tab this
+// browser already has keeps what's in it, and its engine carries on.
+function keepSharedContents(next: AppState, local: AppState): AppState {
+  const items = { ...next.items };
+  const childOrder = { ...next.childOrder };
+  for (const t of next.tabs) {
+    const mine = local.tabs.find(o => o.id === t.id);
+    if (!t.share || mine?.share?.code !== t.share.code) continue;
+    for (const it of Object.values(local.items)) if (it.parentId === t.id) items[it.id] = it;
+    childOrder[t.id] = local.childOrder[t.id] || [];
+  }
+  return { ...next, items, childOrder };
+}
+
 export function SyncProvider({ children }: { children: React.ReactNode }) {
   const cfg = useMemo(syncConfig, []);
   const { state, dispatch } = useStore();
@@ -120,8 +134,18 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
         if (!got) return false;
         const local = stateRef.current;
         if (mode === 'ask' && hasBoard(local)) return 'ask';
-        let next = rowsToState(local, got.rows);
-        if (mode === 'add') next = addTabs(next, local, local.tabs.map(t => t.id)).state;
+        let next = keepSharedContents(rowsToState(local, got.rows), local);
+        if (mode === 'add') {
+          // Ordinary tabs are added as copies (US-021); shared tabs keep their
+          // IDs and codes, so they stay shared (US-027).
+          next = addTabs(next, local, local.tabs.filter(t => !t.share).map(t => t.id)).state;
+          for (const t of local.tabs) {
+            if (!t.share || next.tabs.some(o => o.id === t.id)) continue;
+            const items = { ...next.items };
+            for (const it of Object.values(local.items)) if (it.parentId === t.id) items[it.id] = it;
+            next = { ...next, tabs: [...next.tabs, t], items, childOrder: { ...next.childOrder, [t.id]: local.childOrder[t.id] || [] } };
+          }
+        }
         // Reminders new to this browser that are already past count as gone off.
         await settlePastReminders(next, next.tabs.map(t => t.id));
         dispatch({ type: 'IMPORT', state: next });
@@ -176,7 +200,8 @@ const STATUS_TEXT: Record<SyncStatus['kind'], string> = {
   saved: 'Saved',
   offline: 'Offline',
   error: 'Not synced',
-  gone: 'Sync stopped'
+  gone: 'Sync stopped',
+  moved: 'Sync stopped'
 };
 
 function StatusPill({ status, onClick }: { status: SyncStatus; onClick: () => void }) {

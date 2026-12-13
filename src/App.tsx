@@ -8,12 +8,14 @@ import { resolveBg, textColorFor } from './colors';
 import { TopBarAlerts } from './todo/TopBarAlerts';
 import { tabOf } from './todo/agenda';
 import { SyncProvider } from './sync/SyncCenter';
+import { SharedIcon, SharedTabsProvider, useShare } from './sync/ShareTab';
 
 const LONG_PRESS_MS = 500;
 
 function AppShell() {
   const { state, dispatch } = useStore();
   const ui = useUI();
+  const share = useShare();
   const [query, setQuery] = useState('');
   const boardRef = useRef<HTMLDivElement | null>(null);
   const [slotCount, setSlotCount] = useState(4);
@@ -199,7 +201,10 @@ function AppShell() {
         <BurgerMenu />
         <div className="tab-measure" ref={tabMeasureRef} aria-hidden="true">
           {state.tabs.map(tab => (
-            <button key={tab.id} className="tab-btn" tabIndex={-1}>{tab.title}</button>
+            <button key={tab.id} className="tab-btn" tabIndex={-1}>
+              {tab.title}
+              {tab.share && <SharedIcon />}
+            </button>
           ))}
         </div>
         <div className="all-tabs">
@@ -216,6 +221,7 @@ function AppShell() {
                 title={tab.title}
               >
                 {tab.title}
+                {tab.share && <SharedIcon status={share.statusOf(tab.id)} />}
               </button>
             );
           })}
@@ -269,7 +275,9 @@ export default function App() {
     <StoreProvider>
       <UIProvider>
         <SyncProvider>
-          <AppShell />
+          <SharedTabsProvider>
+            <AppShell />
+          </SharedTabsProvider>
         </SyncProvider>
       </UIProvider>
     </StoreProvider>

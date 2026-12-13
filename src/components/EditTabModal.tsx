@@ -4,6 +4,7 @@ import { Tab } from '../types';
 import { Modal } from './Modal';
 import { ColorPicker } from './ColorPicker';
 import { resolveBg } from '../colors';
+import { useShare } from '../sync/ShareTab';
 
 export function EditTabModal({
   tab,
@@ -13,6 +14,7 @@ export function EditTabModal({
   onClose: () => void;
 }) {
   const { state, dispatch } = useStore();
+  const share = useShare();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const update = (patch: Partial<Tab>) =>
@@ -24,7 +26,8 @@ export function EditTabModal({
   const canDelete = state.tabs.length > 1;
 
   const handleDelete = () => {
-    if (itemCount > 0 && !confirmDelete) {
+    // Deleting a shared tab only takes it off this board (US-028).
+    if ((itemCount > 0 || tab.share) && !confirmDelete) {
       setConfirmDelete(true);
       return;
     }
@@ -64,10 +67,50 @@ export function EditTabModal({
           Each theme has its own colour memory. Switch mode to edit the other.
         </small>
       </div>
+      {share.available && (
+        <div className="field-block share-tab-block">
+          <div className="field-label">{tab.share ? 'Shared tab' : 'Sharing'}</div>
+          {tab.share ? (
+            <small className="muted">
+              Everyone with this tab's 10 word code sees and changes what's on it. The name and colour here are yours alone.
+            </small>
+          ) : (
+            <small className="muted">Share what's on this tab with other people, using a 10 word code.</small>
+          )}
+          <div className="due-row">
+            <button
+              className="small-btn"
+              onClick={() => {
+                onClose();
+                share.share(tab.id);
+              }}
+            >
+              {tab.share ? 'Manage sharing…' : 'Share this tab…'}
+            </button>
+            {!tab.share && itemCount === 0 && state.tabs.length > 1 && (
+              <button
+                className="small-btn"
+                onClick={() => {
+                  onClose();
+                  share.join({ replaceTab: tab.id });
+                }}
+              >
+                Add a shared tab instead…
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       <div className="modal-footer">
         {canDelete ? (
           <button className="danger" onClick={handleDelete}>
-            {confirmDelete ? `Delete tab and ${itemCount} items?` : 'Delete tab'}
+            {tab.share
+              ? confirmDelete
+                ? 'Leave? Everyone else keeps it'
+                : 'Leave shared tab'
+              : confirmDelete
+                ? `Delete tab and ${itemCount} items?`
+                : 'Delete tab'}
           </button>
         ) : (
           <button className="danger" disabled>Delete tab</button>

@@ -4,6 +4,7 @@ import { SheetData } from '../types';
 import { useStore } from '../store';
 import { useItemHistory, isUndoKey } from '../history';
 import { workbookFor, show, SheetSource } from '../sheet/engine';
+import { scopeOf, sheetsInScope } from '../sheet/scope';
 import {
   cellKey,
   colName,
@@ -93,10 +94,11 @@ export function SheetItem({
   const live = useRef({ data, cursor, anchor, commit });
   live.current = { data, cursor, anchor, commit };
 
-  const wb = workbookFor(state.items, () =>
-    Object.values(state.items)
-      .filter(i => i.type === 'sheet')
-      .map(i => i.data as SheetSource)
+  const scope = scopeOf(state, state.items[itemId] ?? { parentId: state.activeTab });
+  const wb = workbookFor(
+    [state.items, state.tabs],
+    () => sheetsInScope(state, scope).map(i => i.data as SheetSource),
+    scope
   );
 
   const rows = data.rows;

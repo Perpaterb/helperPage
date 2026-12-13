@@ -2387,3 +2387,46 @@ body {
     background: transparent;
   }
 }
+
+/* Shared tabs (US-024 to US-028) */
+.tab-shared-icon {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  opacity: 0.75;
+  vertical-align: -1px;
+}
+.tab-shared-icon.ended {
+  opacity: 1;
+  color: #d9534f;
+}
+.burger-tab-select .tab-shared-icon {
+  margin-left: auto;
+  padding-left: 6px;
+}
+.share-ended {
+  position: fixed;
+  left: 50%;
+  top: 64px;
+  transform: translateX(-50%);
+  z-index: 900;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: min(720px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fff4e5;
+  color: #5a3b00;
+  border: 1px solid #f0c36d;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+:root[data-theme='dark'] .share-ended {
+  background: #3a2e17;
+  color: #f5dfb0;
+  border-color: #7a5d22;
+}
+.share-tab-block .due-row {
+  margin-top: 6px;
+}

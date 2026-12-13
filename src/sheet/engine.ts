@@ -310,9 +310,15 @@ export function show(v: Value, raw?: string): Shown {
   return { text: String(v), kind: 'text' };
 }
 
-// One workbook per board state; every spreadsheet on screen shares it.
-let cached: { key: unknown; wb: Workbook } | null = null;
-export function workbookFor(key: unknown, sources: () => SheetSource[]): Workbook {
-  if (!cached || cached.key !== key) cached = { key, wb: new Workbook(sources()) };
-  return cached.wb;
+// One workbook per board state and formula scope (the board, or a shared
+// tab: see scope.ts); every spreadsheet in that scope shares it.
+const cached = new Map<string, { key: unknown[]; wb: Workbook }>();
+export function workbookFor(key: unknown | unknown[], sources: () => SheetSource[], scope = 'own'): Workbook {
+  const keys = Array.isArray(key) ? key : [key];
+  let c = cached.get(scope);
+  if (!c || c.key.length !== keys.length || c.key.some((k, i) => k !== keys[i])) {
+    c = { key: keys, wb: new Workbook(sources()) };
+    cached.set(scope, c);
+  }
+  return c.wb;
 }

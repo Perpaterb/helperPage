@@ -137,6 +137,10 @@ export interface Tab {
   title: string;
   bgLight?: string;
   bgDark?: string;
+  // A shared tab (US-024): its contents live in their own vault, opened by
+  // this 10 word code. `name` is the tab's name when it was first shared,
+  // the same for everyone; `title` is this person's own name for it.
+  share?: { code: string; name: string };
 }
 
 export interface AppState {

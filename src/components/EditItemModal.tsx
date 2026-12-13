@@ -3,6 +3,7 @@ import { useStore, sheetIdTaken } from '../store';
 import { Modal } from './Modal';
 import { ButtonData, NotesData, TodoData, FolderData, SketchData, VideoData, SheetData, FlowData } from '../types';
 import { sheetIdProblem } from '../sheet/refs';
+import { sharedSheetClash } from '../sheet/scope';
 import { parseYouTubeUrl } from '../youtube';
 import { resolveBg } from '../colors';
 import { ColorPicker } from './ColorPicker';
@@ -235,6 +236,12 @@ export function EditItemModal({
             onSave={id => dispatch({ type: 'RENAME_SHEET', id: itemId, sheetId: id })}
             onEnter={onClose}
           />
+          {sharedSheetClash(state, item) && (
+            <div className="field-error" role="note">
+              One of your own spreadsheets is also called {(item.data as SheetData).sheetId}. Formulas on your own tabs
+              use yours; formulas on this shared tab use this one.
+            </div>
+          )}
           <Size part="title" label="Title size" />
           <Size part="cells" label="Cell size" />
           <ColorField />
