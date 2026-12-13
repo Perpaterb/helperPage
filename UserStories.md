@@ -252,7 +252,7 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] It opens and closes like the bell
 - [x] Only one drop-down is open at a time: opening one closes the other, including when a reminder opens the bell by itself
 
-## US-024 Share a tab (done, not deployed)
+## US-024 Share a tab (done)
 
 *As a user, I want to share one tab with other people using a code, so we all see and edit the same tab.*
 
@@ -262,7 +262,7 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] A shared tab has a small shared icon at the right of its name in the tab bar
 - [x] Sharing a tab doesn't need board sync (US-016) to be on
 
-## US-025 Join a shared tab (done, not deployed)
+## US-025 Join a shared tab (done)
 
 *As a user, I want to add a tab someone shared with me.*
 
@@ -272,7 +272,7 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] Joining a tab I already have is refused with a message (sharing gives the tab a fresh random ID, as every board's first tab has the same built-in one; found while testing, 13 Dec 2026)
 - [x] A code for a tab that no longer exists says so
 
-## US-026 A shared tab stays in step, live (done, not deployed)
+## US-026 A shared tab stays in step, live (done)
 
 *As a user, I want everyone with the code to see the same tab, with changes showing within seconds.*
 
@@ -286,7 +286,7 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] A shared tab is limited to 5MB and 5000 rows on its own, separate from the board's limit
 - [x] Reminders on shared to-dos go off for each person in their own browser
 
-## US-027 Shared tabs are part of my board sync and backup (done, not deployed)
+## US-027 Shared tabs are part of my board sync and backup (done)
 
 *As a user, I want my 12 word board code to bring back my shared tabs too.*
 
@@ -295,7 +295,7 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] Changing the board code (US-019) keeps the shared tabs; deleting the synced board copy doesn't touch them
 - [x] Export (US-020) saves a shared tab as an ordinary tab, without its code, so a file passed around can't give anyone access to the shared tab; importing it makes a normal, unshared tab
 
-## US-028 Leave, change the code, or delete a shared tab (done, not deployed)
+## US-028 Leave, change the code, or delete a shared tab (done)
 
 *As a user, I want to leave a shared tab, cut someone off, or remove it for everyone.*
 
