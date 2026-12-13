@@ -252,57 +252,57 @@ As a user, I want to undo a mistake in a to-do list or a note, the way I can in 
 - [x] It opens and closes like the bell
 - [x] Only one drop-down is open at a time: opening one closes the other, including when a reminder opens the bell by itself
 
-## US-024 Share a tab
+## US-024 Share a tab (done, not deployed)
 
 *As a user, I want to share one tab with other people using a code, so we all see and edit the same tab.*
 
-- [ ] The tab's edit popup has "Share this tab…", which creates a sync code of 10 words (the board code is 12) from the same word list, with its own checksum so a mistyped word is caught
-- [ ] Before anything is uploaded, a warning says that anyone with the code can see, change, re-key or delete the tab, that there is no owner, and that sharing gives up control of the tab to everyone who has the code. Sharing goes ahead only after it is confirmed
-- [ ] Once shared, the popup shows the code, a link (the code goes after the `#`, so it never reaches a server) and a QR code; "Show code" shows them again later
-- [ ] A shared tab has a small shared icon at the right of its name in the tab bar
-- [ ] Sharing a tab doesn't need board sync (US-016) to be on
+- [x] The tab's edit popup has "Share this tab…", which creates a sync code of 10 words (the board code is 12) from the same word list, with its own checksum so a mistyped word is caught
+- [x] Before anything is uploaded, a warning says that anyone with the code can see, change, re-key or delete the tab, that there is no owner, and that sharing gives up control of the tab to everyone who has the code. Sharing goes ahead only after it is confirmed
+- [x] Once shared, the popup shows the code, a link (the code goes after the `#`, so it never reaches a server) and a QR code; "Show code" shows them again later
+- [x] A shared tab has a small shared icon at the right of its name in the tab bar
+- [x] Sharing a tab doesn't need board sync (US-016) to be on
 
-## US-025 Join a shared tab
+## US-025 Join a shared tab (done, not deployed)
 
 *As a user, I want to add a tab someone shared with me.*
 
-- [ ] "Add shared tab…" in the burger menu, and in the new tab popup, takes the 10 words; opening a share link or QR code does the same, and the code is removed from the address bar as soon as it's read
-- [ ] A mistyped word is caught with a message naming it; 12 words give a message saying that's a board sync code, not a tab code
-- [ ] The tab is added after my tabs; I can name it, starting from the name the sharer gave it
-- [ ] Joining a tab I already have is refused with a message
-- [ ] A code for a tab that no longer exists says so
+- [x] "Add shared tab…" in the burger menu, and in the new tab popup, takes the 10 words; opening a share link or QR code does the same (also when pasted into a page that's already open), and the code is removed from the address bar as soon as it's read
+- [x] A mistyped word is caught with a message naming it; 12 words give a message saying that's a board sync code, not a tab code
+- [x] The tab is added after my tabs; I can name it, starting from the name the sharer gave it
+- [x] Joining a tab I already have is refused with a message (sharing gives the tab a fresh random ID, as every board's first tab has the same built-in one; found while testing, 13 Dec 2026)
+- [x] A code for a tab that no longer exists says so
 
-## US-026 A shared tab stays in step, live
+## US-026 A shared tab stays in step, live (done, not deployed)
 
 *As a user, I want everyone with the code to see the same tab, with changes showing within seconds.*
 
-- [ ] The items in the tab, everything in them (including items inside folders) and their order are shared: adding, editing, moving, resizing, ticking and deleting show for everyone
-- [ ] The tab's name, its colour, where it sits in my tab bar, which reminders have gone off and per-browser settings are mine and never sent to the other people
-- [ ] While a shared tab is open on screen, others' changes show within about 3 seconds (changes are sent 0.5 seconds after the last edit, and the open tab checks for changes every 3 seconds; other shared tabs check every 30 seconds, and on focus)
-- [ ] Moving an item into a shared tab shares it; moving it out removes it for everyone else and puts it on my board
-- [ ] Each item is encrypted in the browser (as in US-018); the server only ever holds encrypted data (checked by a test reading the database)
-- [ ] As in US-018: changes made offline are sent later, the change that reaches the server last wins, changes to different items never overwrite each other, and a deleted item stays deleted
-- [ ] Formulas in a shared tab's spreadsheets only see spreadsheets in that same tab, so everyone gets the same answer; a sheet ID used both there and on my own board shows a warning in the shared sheet's edit popup, and my own formulas use my own sheet
-- [ ] A shared tab is limited to 5MB and 5000 rows on its own, separate from the board's limit
-- [ ] Reminders on shared to-dos go off for each person in their own browser
+- [x] The items in the tab, everything in them (including items inside folders) and their order are shared: adding, editing, moving, resizing, ticking and deleting show for everyone
+- [x] The tab's name, its colour, where it sits in my tab bar, which reminders have gone off and per-browser settings are mine and never sent to the other people
+- [x] While a shared tab is open on screen, others' changes show within about 3 seconds (changes are sent 0.5 seconds after the last edit, and the open tab checks for changes every 3 seconds; other shared tabs check every 30 seconds, and on focus)
+- [x] Moving an item into a shared tab shares it; moving it out removes it for everyone else and puts it on my board
+- [x] Each item is encrypted in the browser (as in US-018); the server only ever holds encrypted data (checked by a test reading the database)
+- [x] As in US-018: changes made offline are sent later, the change that reaches the server last wins, changes to different items never overwrite each other, and a deleted item stays deleted
+- [x] Formulas in a shared tab's spreadsheets only see spreadsheets in that same tab, so everyone gets the same answer; a sheet ID used both there and on my own board shows a warning in the shared sheet's edit popup, and my own formulas use my own sheet
+- [x] A shared tab is limited to 5MB and 5000 rows on its own, separate from the board's limit
+- [x] Reminders on shared to-dos go off for each person in their own browser
 
-## US-027 Shared tabs are part of my board sync and backup
+## US-027 Shared tabs are part of my board sync and backup (done, not deployed)
 
 *As a user, I want my 12 word board code to bring back my shared tabs too.*
 
-- [ ] With board sync on, the board keeps each shared tab's code, my name for it, its colour and its place in the tab bar, encrypted, but not the tab's contents (those live only with the shared tab)
-- [ ] Linking another browser with the board code brings in my shared tabs, and they then stay in step as in US-026
-- [ ] Changing the board code (US-019) keeps the shared tabs; deleting the synced board copy doesn't touch them
-- [ ] Export (US-020) saves a shared tab as an ordinary tab, without its code, so a file passed around can't give anyone access to the shared tab; importing it makes a normal, unshared tab
+- [x] With board sync on, the board keeps each shared tab's code, my name for it, its colour and its place in the tab bar, encrypted, but not the tab's contents (those live only with the shared tab)
+- [x] Linking another browser with the board code brings in my shared tabs, and they then stay in step as in US-026
+- [x] Changing the board code (US-019) keeps the shared tabs; deleting the synced board copy doesn't touch them
+- [x] Export (US-020) saves a shared tab as an ordinary tab, without its code, so a file passed around can't give anyone access to the shared tab; importing it makes a normal, unshared tab
 
-## US-028 Leave, change the code, or delete a shared tab
+## US-028 Leave, change the code, or delete a shared tab (done, not deployed)
 
 *As a user, I want to leave a shared tab, cut someone off, or remove it for everyone.*
 
-- [ ] "Leave shared tab" removes it from my board only; everyone else keeps it. I can keep a private, unshared copy instead
-- [ ] "Change code" makes a new code and copies the tab across to it, then deletes the old copy; others then see that the tab's code has changed and are asked for the new one. This is the way to cut someone off
-- [ ] "Delete for everyone" removes the shared copy from the server after a confirmation; others then see it was deleted, and can keep their copy as an ordinary tab or remove it
-- [ ] Deleting a shared tab from my board (the usual tab delete) leaves it, as above
+- [x] "Leave shared tab" removes it from my board only; everyone else keeps it. I can keep a private, unshared copy instead
+- [x] "Change code" makes a new code and copies the tab across to it, then deletes the old copy; others then see that the tab's code has changed and are asked for the new one. This is the way to cut someone off
+- [x] "Delete for everyone" removes the shared copy from the server after a confirmation; others then see it was deleted, and can keep their copy as an ordinary tab or remove it
+- [x] Deleting a shared tab from my board (the usual tab delete) leaves it, as above
 
 ---
 

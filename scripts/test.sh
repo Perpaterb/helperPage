@@ -65,7 +65,7 @@ src/sync/rows.ts|s/if (tab \&\& shared.has(tab)) {/if (false) {/|US-027: the boa
 src/sync/engine.ts|s/export const FAST_POLL_MS = 3000;/export const FAST_POLL_MS = 30000;/|US-026: changes show for the other person
 src/exportImport.ts|s/.map(({ share: _share, ...t }) => t);/;/|US-027: export saves
 src/sheet/scope.ts|s/if (scope !== OWN) return sheets.filter(i => tabOfItem(state, i) === scope);//|US-026: formulas in a shared tab
-src/sync/ShareTab.tsx|s/      history.replaceState(null, ., location.pathname + location.search);//|US-025: a share link
+src/sync/ShareTab.tsx|s/      history.replaceState(null, .., location.pathname + location.search);//|US-025: a share link
 src/sync/ShareTab.tsx|s/await markMoved(cfg, oldKeys);/void oldKeys;/|US-028: changing the code'
 # A local stand-in for the Supabase project, for the sync tests (US-016 to
 # US-019): Postgres with the real migration files, PostgREST (what Supabase's
